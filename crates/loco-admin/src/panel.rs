@@ -289,10 +289,7 @@ pub fn mount(routes: AppRoutes, panel: Panel) -> AppRoutes {
             crate::error::html_error_pages,
         ));
     if config.rate_limit.is_some() {
-        dashboard_routes = dashboard_routes.layer(axum::middleware::from_fn_with_state(
-            config.rate_limiter.clone(),
-            crate::rate_limit::rate_limit,
-        ));
+        dashboard_routes = dashboard_routes.layer(Extension(config.rate_limiter.clone()));
     }
     if login_enabled {
         dashboard_routes = dashboard_routes.layer(Extension(crate::auth::LoginPath(format!(

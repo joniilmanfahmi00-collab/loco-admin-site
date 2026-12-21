@@ -464,10 +464,7 @@ pub fn resource_routes(
     // Per-principal rate limiting (the LoginPath extension stays outermost
     // so the limiter's authentication can redirect anonymous requests).
     let routes = if state.panel.rate_limit.is_some() {
-        routes.layer(axum::middleware::from_fn_with_state(
-            state.panel.rate_limiter.clone(),
-            crate::rate_limit::rate_limit,
-        ))
+        routes.layer(Extension(state.panel.rate_limiter.clone()))
     } else {
         routes
     };
@@ -1053,10 +1050,7 @@ pub fn page_routes(panel: Arc<PanelConfig>, page: Arc<dyn PageOps>, login_enable
         ));
 
     let routes = if state.panel.rate_limit.is_some() {
-        routes.layer(axum::middleware::from_fn_with_state(
-            state.panel.rate_limiter.clone(),
-            crate::rate_limit::rate_limit,
-        ))
+        routes.layer(Extension(state.panel.rate_limiter.clone()))
     } else {
         routes
     };
