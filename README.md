@@ -1,8 +1,13 @@
 # Loco Admin
 
+[![CI](https://github.com/loco-admin/loco-admin/actions/workflows/ci.yml/badge.svg)](https://github.com/loco-admin/loco-admin/actions/workflows/ci.yml)
+[![crates.io](https://img.shields.io/crates/v/loco-admin.svg)](https://crates.io/crates/loco-admin)
+[![docs.rs](https://img.shields.io/docsrs/loco-admin)](https://docs.rs/loco-admin)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+
 **A batteries-included administration framework for Loco.rs, built with Rust and the HAT stack (HTMX, Alpine.js, Tailwind CSS).**
 
-> Status: Initial architecture specification. The APIs and examples in this repository are proposals, not implemented or verified Loco/SeaORM APIs.
+> Status: v0.1.0 published on crates.io. See [the roadmap](docs/14-roadmap.md) for what is implemented and what remains.
 
 ## Purpose
 
