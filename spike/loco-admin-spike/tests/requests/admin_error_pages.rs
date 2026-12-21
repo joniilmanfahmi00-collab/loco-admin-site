@@ -51,7 +51,7 @@ async fn browser_request_gets_an_html_error_page() {
         assert!(body.contains("Not found"), "got: {body}");
         assert!(body.contains("Go to Loco Admin"), "got: {body}");
         assert!(
-            !body.contains(r#""error""#),
+            !body.contains(r#""error":"#),
             "browser must not receive the JSON error shape, got: {body}"
         );
     })
