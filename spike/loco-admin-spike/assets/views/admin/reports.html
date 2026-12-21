@@ -1,0 +1,12 @@
+{% extends "admin/layout.html" %}
+
+{% block title %}Reports - {{ panel.name }}{% endblock %}
+
+{% block content %}
+<h1>Content report</h1>
+<ul>
+  <li>Total posts: {{ report.total }}</li>
+  <li>Published: {{ report.published }}</li>
+  <li>Drafts: {{ report.draft }}</li>
+</ul>
+{% endblock %}

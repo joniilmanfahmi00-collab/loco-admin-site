@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}{{ panel.name }}{% endblock %}</title>
+  <link rel="icon" type="image/png" href="{{ panel.path }}/assets/brand/mark-monogram-rail.png">
+  {% include "admin/theme.html" %}
+  {% include "admin/styles.html" %}
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Skip to main content</a>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <a class="brand" href="{{ panel.path }}">
+        <img class="brand-mark" src="{{ panel.path }}/assets/brand/mark-monogram-rail.png" alt="" width="36" height="36" aria-hidden="true">
+        <span class="brand-name">{{ panel.name }}</span>
+      </a>
+      <nav class="sidebar-nav" aria-label="Panel navigation">
+        <ul>
+          {% for item in panel.nav %}
+          <li>
+            <a class="nav-link{% if item.active | default(value=false) %} is-active{% endif %}" href="{{ item.href }}"{% if item.active | default(value=false) %} aria-current="page"{% endif %}>
+              <svg class="nav-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">{{ item.icon_svg | default(value="") | safe }}</svg>
+              <span>{{ item.label }}</span>
+            </a>
+          </li>
+          {% endfor %}
+        </ul>
+      </nav>
+      <div class="sidebar-bottom">
+        <div class="theme-toggle" role="group" aria-label="Color theme" data-theme-toggle hidden>
+          <button type="button" class="theme-toggle-btn" data-theme-value="light" aria-pressed="false" aria-label="Light theme" title="Light">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>
+            <span>Light</span>
+          </button>
+          <button type="button" class="theme-toggle-btn" data-theme-value="dark" aria-pressed="false" aria-label="Dark theme" title="Dark">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+            <span>Dark</span>
+          </button>
+          <button type="button" class="theme-toggle-btn" data-theme-value="system" aria-pressed="true" aria-label="System theme" title="System">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="20" height="14" x="2" y="3" rx="2"/><line x1="8" x2="16" y1="21" y2="21"/><line x1="12" x2="12" y1="17" y2="21"/></svg>
+            <span>System</span>
+          </button>
+        </div>
+        <div class="sidebar-footer">
+          <div class="account-menu" x-data="{ open: false }" @keydown.escape.window="open = false" @click.outside="open = false">
+            <button type="button" class="account-trigger" @click="open = !open"
+                    x-bind:aria-expanded="open" aria-haspopup="menu" aria-label="Account menu">
+              <span class="principal-avatar" aria-hidden="true">{{ principal_pid | truncate(length=1, end="") }}</span>
+              <span class="principal mono" title="Authenticated principal">{{ principal_pid }}</span>
+              <svg class="account-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+            </button>
+            <div class="account-popover" x-show="open" x-cloak role="menu" aria-label="Account">
+              <p class="account-name mono">{{ principal_pid }}</p>
+              {% if logout_url is defined and logout_url %}
+              <form method="post" action="{{ logout_url }}">
+                <button class="account-item" type="submit" role="menuitem">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" x2="9" y1="12" y2="12"/></svg>
+                  Sign out
+                </button>
+              </form>
+              {% endif %}
+            </div>
+          </div>
+        </div>
+      </div>
+    </aside>
+    <div class="app-main">
+      <main class="container" id="main-content">
+        {% block content %}{% endblock %}
+      </main>
+    </div>
+  </div>
+  <div class="toast-region" id="toast-region" aria-live="polite" aria-atomic="false">
+    {% if flash %}<div class="toast" data-level="success" role="status"><span>{{ flash }}</span><button type="button" class="toast-close" aria-label="Dismiss" onclick="this.parentElement.remove()">&times;</button></div>{% endif %}
+  </div>
+  <dialog class="admin-dialog" id="admin-confirm" aria-labelledby="admin-confirm-title" aria-describedby="admin-confirm-message">
+    <form method="dialog">
+      <h2 id="admin-confirm-title">Please confirm</h2>
+      <p class="admin-dialog-message" id="admin-confirm-message"></p>
+      <div class="form-actions">
+        <button class="btn btn-primary" value="confirm">Confirm</button>
+        <button class="btn" value="cancel">Cancel</button>
+      </div>
+    </form>
+  </dialog>
+  {% include "admin/repeater.html" %}
+  {% if assets is defined %}<script src="{{ assets.htmx_url }}" defer></script>{% endif %}
+  {% if assets is defined %}<script src="{{ assets.alpine_url }}" defer></script>{% endif %}
+  {% if rich_text is defined and rich_text and assets is defined %}<script src="{{ assets.rich_text_url }}" defer></script>{% endif %}
+  <script>
+    // Accessible confirmation dialog shared by data-confirm (plain forms and
+    // links) and HTMX's hx-confirm. Returns a promise for the user's answer.
+    function adminConfirm(message) {
+      var dialog = document.getElementById("admin-confirm");
+      if (!dialog || typeof dialog.showModal !== "function") {
+        return Promise.resolve(window.confirm(message));
+      }
+      dialog.querySelector("#admin-confirm-message").textContent = message;
+      dialog.returnValue = "cancel";
+      return new Promise(function (resolve) {
+        function onClose() {
+          dialog.removeEventListener("close", onClose);
+          resolve(dialog.returnValue === "confirm");
+        }
+        dialog.addEventListener("close", onClose);
+        dialog.showModal();
+      });
+    }
+
+    // Destructive-action confirmation: one delegated listener for the whole
+    // page, so HTMX-swapped fragments need no re-initialization.
+    document.addEventListener("click", function (event) {
+      var trigger = event.target.closest
+        ? event.target.closest("[data-confirm]")
+        : null;
+      if (!trigger || trigger.dataset.confirmed === "true") return;
+      event.preventDefault();
+      adminConfirm(trigger.getAttribute("data-confirm")).then(function (ok) {
+        if (!ok) return;
+        trigger.dataset.confirmed = "true";
+        if (trigger.form) {
+          trigger.form.requestSubmit(trigger);
+        } else {
+          trigger.click();
+        }
+        delete trigger.dataset.confirmed;
+      });
+    });
+    // hx-confirm goes through the same dialog instead of window.confirm.
+    document.addEventListener("htmx:confirm", function (event) {
+      if (!event.detail.question) return;
+      event.preventDefault();
+      adminConfirm(event.detail.question).then(function (ok) {
+        if (ok) event.detail.issueRequest(true);
+      });
+    });
+
+    // Global toasts: one region, capped stacking, auto-dismiss, identical
+    // messages de-duplicated so repeated HTMX swaps cannot pile up.
+    function adminToast(message, level) {
+      var region = document.getElementById("toast-region");
+      if (!region || !message) return;
+      var existing = Array.from(region.querySelectorAll(".toast span"));
+      if (existing.some(function (span) { return span.textContent === message; })) return;
+      while (region.querySelectorAll(".toast").length >= 4) {
+        region.querySelector(".toast").remove();
+      }
+      var toast = document.createElement("div");
+      toast.className = "toast";
+      toast.dataset.level = level || "success";
+      toast.setAttribute("role", "status");
+      var text = document.createElement("span");
+      text.textContent = message;
+      var close = document.createElement("button");
+      close.type = "button";
+      close.className = "toast-close";
+      close.setAttribute("aria-label", "Dismiss");
+      close.textContent = "\u00d7";
+      close.addEventListener("click", function () { toast.remove(); });
+      toast.appendChild(text);
+      toast.appendChild(close);
+      region.appendChild(toast);
+      setTimeout(function () { toast.remove(); }, 5000);
+    }
+    window.adminToast = adminToast;
+    // Server-rendered toasts (full-page flash) get the same auto-dismiss.
+    document.addEventListener("DOMContentLoaded", function () {
+      var region = document.getElementById("toast-region");
+      if (!region) return;
+      region.querySelectorAll(".toast").forEach(function (toast) {
+        setTimeout(function () { toast.remove(); }, 5000);
+      });
+    });
+    // Server-driven toasts: `HX-Trigger: {"adminToast": {"message": "..", "level": ".."}}`.
+    document.addEventListener("adminToast", function (event) {
+      var detail = event.detail || {};
+      adminToast(detail.message, detail.level);
+    });
+    // Inline flash messages from swapped fragments become toasts once.
+    document.addEventListener("htmx:afterSwap", function (event) {
+      if (!event.target.querySelectorAll) return;
+      event.target.querySelectorAll(".flash").forEach(function (flash) {
+        adminToast(flash.textContent.trim(), "success");
+        flash.remove();
+      });
+    });
+    // Select-all for bulk actions: delegated, so swapped tables need no
+    // re-initialization and listeners never accumulate.
+    document.addEventListener("change", function (event) {
+      var toggle = event.target;
+      if (!toggle.matches || !toggle.matches("[data-select-all]")) return;
+      var scope = toggle.closest("form") || document;
+      scope.querySelectorAll('input[name="ids"]').forEach(function (box) {
+        box.checked = toggle.checked;
+      });
+    });
+  </script>
+</body>
+</html>

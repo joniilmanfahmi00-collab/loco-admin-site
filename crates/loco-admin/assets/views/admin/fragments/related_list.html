@@ -1,0 +1,57 @@
+<div class="skeleton-overlay htmx-indicator" id="related-{{ name }}-loading" aria-hidden="true">
+  <div class="skeleton-row"><span class="skeleton-line"></span><span class="skeleton-line"></span><span class="skeleton-line"></span><span class="skeleton-line"></span></div>
+  <div class="skeleton-row"><span class="skeleton-line"></span><span class="skeleton-line"></span><span class="skeleton-line"></span><span class="skeleton-line"></span></div>
+  <div class="skeleton-row"><span class="skeleton-line"></span><span class="skeleton-line"></span><span class="skeleton-line"></span><span class="skeleton-line"></span></div>
+</div>
+<div class="related-toolbar">
+  <input type="search" id="related-{{ name }}-search" name="q" value="{{ query }}" placeholder="Search..."
+         aria-label="Search {{ label | lower }}"
+         hx-get="{{ list_url }}" hx-trigger="keyup changed delay:300ms, search"
+         hx-target="#related-{{ name }}-list" hx-swap="innerHTML" hx-indicator="#related-{{ name }}-loading">
+  <span class="muted">{{ page.total }} record(s)</span>
+</div>
+{% if page.records %}
+<div class="table-wrap">
+<table class="table">
+  <thead>
+    <tr>
+      {% for column in columns %}<th>{{ column.label }}</th>{% endfor %}
+      <th class="col-actions">Actions</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for row in page.records %}
+    <tr>
+      {% for cell in row.cells %}<td>{{ cell.value }}</td>{% endfor %}
+      <td>
+        <div class="row-actions">
+          {% if record_path %}<a class="btn" href="{{ record_path }}/{{ row.id }}">Open</a>{% endif %}
+          {% if detach %}
+          <button class="btn btn-danger" type="button"
+                  hx-post="{{ relation_base }}/detach/{{ row.id }}"
+                  hx-target="#related-{{ name }}-list" hx-swap="innerHTML"
+                  hx-indicator="#related-{{ name }}-loading"
+                  hx-confirm="Detach this record?">Detach</button>
+          {% endif %}
+          {% if not record_path and not detach %}<span class="muted">-</span>{% endif %}
+        </div>
+      </td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+</div>
+{% else %}
+<p class="related-empty muted">No {{ label | lower }} yet.</p>
+{% endif %}
+<nav class="pagination" aria-label="Related records pagination">
+  {% if page.page > 1 %}
+  <button class="btn" id="related-{{ name }}-prev" hx-get="{{ list_url }}?page={{ page.page - 1 }}"
+          hx-target="#related-{{ name }}-list" hx-swap="innerHTML" hx-indicator="#related-{{ name }}-loading">Prev</button>
+  {% endif %}
+  <span class="muted">Page {{ page.page }} / {{ page.total_pages }}</span>
+  {% if page.page < page.total_pages %}
+  <button class="btn" id="related-{{ name }}-next" hx-get="{{ list_url }}?page={{ page.page + 1 }}"
+          hx-target="#related-{{ name }}-list" hx-swap="innerHTML" hx-indicator="#related-{{ name }}-loading">Next</button>
+  {% endif %}
+</nav>

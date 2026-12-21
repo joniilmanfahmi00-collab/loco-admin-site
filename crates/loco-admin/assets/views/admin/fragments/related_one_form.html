@@ -1,0 +1,87 @@
+<section class="related-section related-one" id="related-one-{{ name }}">
+  <h2>{{ title }}</h2>
+  {% if errors %}
+  <ul class="form-errors" role="alert">
+    {% for error in errors %}<li><a href="#ro-{{ name }}-{{ error.field }}">{{ error.message }}</a></li>{% endfor %}
+  </ul>
+  {% endif %}
+  <form hx-post="{{ save_url }}" hx-target="#related-one-{{ name }}" hx-swap="outerHTML" hx-disabled-elt="find .btn-primary"{% if multipart %} enctype="multipart/form-data"{% endif %}>
+    {% for field in fields %}
+    <div class="form-field">
+      {% if field.kind == "hidden" %}
+      <input type="hidden" id="ro-{{ name }}-{{ field.name }}" name="{{ field.name }}" value="{{ field.value | default(value='') }}">
+      {% elif field.kind == "radio" %}
+      <fieldset class="choice-group"{% if field.error %} aria-describedby="ro-{{ name }}-{{ field.name }}-error{% if field.hint %} ro-{{ name }}-{{ field.name }}-hint{% endif %}"{% elif field.hint %} aria-describedby="ro-{{ name }}-{{ field.name }}-hint"{% endif %}>
+        <legend>{{ field.label }}{% if field.required %} <span class="req">*</span>{% endif %}</legend>
+        {% for option in field.options %}
+        <label class="choice-option">
+          <input type="radio" id="ro-{{ name }}-{{ field.name }}-{{ loop.index }}" name="{{ field.name }}" value="{{ option.value }}"{% if field.value == option.value %} checked{% endif %}{% if field.required %} required{% endif %}>
+          {{ option.label }}
+        </label>
+        {% endfor %}
+      </fieldset>
+      {% elif field.kind == "multi_select" %}
+      <fieldset class="choice-group"{% if field.error %} aria-describedby="ro-{{ name }}-{{ field.name }}-error{% if field.hint %} ro-{{ name }}-{{ field.name }}-hint{% endif %}"{% elif field.hint %} aria-describedby="ro-{{ name }}-{{ field.name }}-hint"{% endif %}>
+        <legend>{{ field.label }}{% if field.required %} <span class="req">*</span>{% endif %}</legend>
+        {% for option in field.options %}
+        <label class="choice-option">
+          <input type="checkbox" id="ro-{{ name }}-{{ field.name }}-{{ loop.index }}" name="{{ field.name }}" value="{{ option.value }}"{% if option.value in field.values %} checked{% endif %}>
+          {{ option.label }}
+        </label>
+        {% endfor %}
+      </fieldset>
+      {% else %}
+      <label for="ro-{{ name }}-{{ field.name }}">{{ field.label }}{% if field.required %} <span class="req">*</span>{% endif %}</label>
+      {% if field.kind == "checkbox" %}
+      <input type="checkbox" id="ro-{{ name }}-{{ field.name }}" name="{{ field.name }}" {% if field.checked %}checked{% endif %}
+             {% if field.error %}aria-invalid="true" aria-describedby="ro-{{ name }}-{{ field.name }}-error{% if field.hint %} ro-{{ name }}-{{ field.name }}-hint{% endif %}"{% elif field.hint %}aria-describedby="ro-{{ name }}-{{ field.name }}-hint"{% endif %}>
+      {% elif field.kind == "textarea" or field.kind == "json" %}
+      <textarea id="ro-{{ name }}-{{ field.name }}" name="{{ field.name }}" {% if field.required %}required{% endif %}{% if field.kind == "json" %} class="mono" spellcheck="false" rows="8"{% endif %}
+             {% if field.error %}aria-invalid="true" aria-describedby="ro-{{ name }}-{{ field.name }}-error{% if field.hint %} ro-{{ name }}-{{ field.name }}-hint{% endif %}"{% elif field.hint %}aria-describedby="ro-{{ name }}-{{ field.name }}-hint"{% endif %}>{{ field.value | default(value="") }}</textarea>
+      {% elif field.kind == "color" %}
+      <input type="color" id="ro-{{ name }}-{{ field.name }}" name="{{ field.name }}" value="{{ field.value | default(value='#167A5B') }}"
+             {% if field.error %}aria-invalid="true" aria-describedby="ro-{{ name }}-{{ field.name }}-error{% if field.hint %} ro-{{ name }}-{{ field.name }}-hint{% endif %}"{% elif field.hint %}aria-describedby="ro-{{ name }}-{{ field.name }}-hint"{% endif %}>
+      {% elif field.kind == "file" %}
+      <input type="file" id="ro-{{ name }}-{{ field.name }}" name="{{ field.name }}" accept="{{ field.accept | join(sep=",") }}"
+             {% if field.error %}aria-invalid="true" aria-describedby="ro-{{ name }}-{{ field.name }}-error{% if field.hint %} ro-{{ name }}-{{ field.name }}-hint{% endif %}"{% elif field.hint %}aria-describedby="ro-{{ name }}-{{ field.name }}-hint"{% endif %}>
+      {% if field.value %}
+      <div class="file-current">
+        <a href="{{ uploads_base }}/{{ field.value }}" target="_blank" rel="noopener">{{ field.value }}</a>
+        <label class="checkbox-field"><input type="checkbox" name="{{ field.name }}__clear" value="1"> Remove current file</label>
+      </div>
+      {% endif %}
+      {% elif field.kind == "rich_text" %}
+      <div class="rich-text" data-rich-text data-field="{{ field.name }}">
+        <div class="rich-text-toolbar" role="toolbar" aria-label="Text formatting">
+          {% for tool in field.toolbar %}
+          <button type="button" data-command="{{ tool.command }}" aria-pressed="false" aria-label="{{ tool.label }}" title="{{ tool.label }}">{{ tool.glyph }}</button>
+          {% endfor %}
+        </div>
+        <div class="rich-text-content" data-editor-content></div>
+        <textarea class="rich-text-fallback" id="ro-{{ name }}-{{ field.name }}" name="{{ field.name }}" data-editor-input rows="10"
+                  aria-label="{{ field.label }}"{% if field.required %} required{% endif %}>{{ field.value | default(value="") }}</textarea>
+      </div>
+      {% elif field.kind == "select" %}
+      <select id="ro-{{ name }}-{{ field.name }}" name="{{ field.name }}" {% if field.required %}required{% endif %}
+              {% if field.error %}aria-invalid="true" aria-describedby="ro-{{ name }}-{{ field.name }}-error{% if field.hint %} ro-{{ name }}-{{ field.name }}-hint{% endif %}"{% elif field.hint %}aria-describedby="ro-{{ name }}-{{ field.name }}-hint"{% endif %}>
+        <option value=""{% if not field.value %} selected{% endif %}>Select...</option>
+        {% for option in field.options %}
+        <option value="{{ option.value }}"{% if field.value == option.value %} selected{% endif %}>{{ option.label }}</option>
+        {% endfor %}
+      </select>
+      {% else %}
+      <input type="{{ field.kind }}" id="ro-{{ name }}-{{ field.name }}" name="{{ field.name }}" value="{{ field.value | default(value='') }}" {% if field.required %}required{% endif %}
+             {% if field.error %}aria-invalid="true" aria-describedby="ro-{{ name }}-{{ field.name }}-error{% if field.hint %} ro-{{ name }}-{{ field.name }}-hint{% endif %}"{% elif field.hint %}aria-describedby="ro-{{ name }}-{{ field.name }}-hint"{% endif %}>
+      {% endif %}
+      {% endif %}
+      {% if field.hint %}<span class="field-hint" id="ro-{{ name }}-{{ field.name }}-hint">{{ field.hint }}</span>{% endif %}
+      {% if field.error %}<em class="field-error" id="ro-{{ name }}-{{ field.name }}-error" role="alert">{{ field.error }}</em>{% endif %}
+    </div>
+    {% endfor %}
+    <div class="form-actions">
+      <button class="btn btn-primary" type="submit">Save</button>
+      <button class="btn" type="button"
+              hx-get="{{ card_url }}" hx-target="#related-one-{{ name }}" hx-swap="outerHTML">Cancel</button>
+    </div>
+  </form>
+</section>

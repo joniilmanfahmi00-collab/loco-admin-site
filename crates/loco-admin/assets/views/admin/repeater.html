@@ -1,0 +1,23 @@
+<script>
+  // Repeater rows: Alpine owns only this local interaction. Server-rendered
+  // rows stay in the DOM (progressive enhancement); adding clones the
+  // template and substitutes a fresh unique key into every name/id.
+  function repeater(maxItems) {
+    return {
+      maxItems: maxItems,
+      add(template, container) {
+        if (container.querySelectorAll("[data-row]").length >= this.maxItems) {
+          return;
+        }
+        var key =
+          window.crypto && crypto.randomUUID
+            ? crypto.randomUUID()
+            : "k" + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+        container.insertAdjacentHTML(
+          "beforeend",
+          template.innerHTML.replaceAll("__KEY__", key)
+        );
+      },
+    };
+  }
+</script>

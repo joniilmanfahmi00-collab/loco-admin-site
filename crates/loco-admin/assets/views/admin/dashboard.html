@@ -1,0 +1,27 @@
+{% extends "admin/layout.html" %}
+
+{% block title %}Dashboard - {{ panel.name }}{% endblock %}
+
+{% block content %}
+<div class="page-head page-head--dashboard">
+  <div>
+    <h1>Dashboard</h1>
+    <p class="subtitle">Overview of {{ panel.name }}</p>
+  </div>
+</div>
+{% if widgets %}
+<div class="widgets">
+  {% for widget in widgets %}
+  <section class="widget widget-{{ widget.width }}" data-widget="{{ widget.title }}" aria-label="{{ widget.title }}">
+    <h2>{{ widget.title }}</h2>
+    {{ widget.html | safe }}
+  </section>
+  {% endfor %}
+</div>
+{% else %}
+<div class="empty-state">
+  <h2>No widgets yet</h2>
+  <p class="subtitle">Register a widget on this panel to populate the dashboard.</p>
+</div>
+{% endif %}
+{% endblock %}

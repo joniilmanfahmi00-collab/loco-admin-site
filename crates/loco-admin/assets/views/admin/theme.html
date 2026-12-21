@@ -1,0 +1,47 @@
+<script>
+  (function () {
+    var KEY = "loco-admin-theme";
+    function storedMode() {
+      try {
+        var value = localStorage.getItem(KEY);
+        return value === "light" || value === "dark" || value === "system" ? value : "system";
+      } catch (err) {
+        return "system";
+      }
+    }
+    function apply(mode) {
+      document.documentElement.setAttribute("data-theme", mode);
+    }
+    // Runs in <head>, before the body renders: no flash of the wrong theme.
+    apply(storedMode());
+
+    document.addEventListener("DOMContentLoaded", function () {
+      var group = document.querySelector("[data-theme-toggle]");
+      if (!group) return;
+      var buttons = group.querySelectorAll("[data-theme-value]");
+      function sync() {
+        var current = storedMode();
+        buttons.forEach(function (button) {
+          button.setAttribute(
+            "aria-pressed",
+            String(button.getAttribute("data-theme-value") === current)
+          );
+        });
+      }
+      buttons.forEach(function (button) {
+        button.addEventListener("click", function () {
+          var mode = button.getAttribute("data-theme-value");
+          try {
+            localStorage.setItem(KEY, mode);
+          } catch (err) {
+            // Storage unavailable: the choice still applies to this page.
+          }
+          apply(mode);
+          sync();
+        });
+      });
+      group.hidden = false;
+      sync();
+    });
+  })();
+</script>

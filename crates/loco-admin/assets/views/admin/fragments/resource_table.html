@@ -1,0 +1,126 @@
+<div id="resource-table">
+  <div class="skeleton-overlay htmx-indicator" id="resource-table-loading" aria-hidden="true">
+    <div class="skeleton-line skeleton-toolbar"></div>
+    <div class="skeleton-row"><span class="skeleton-line"></span><span class="skeleton-line"></span><span class="skeleton-line"></span><span class="skeleton-line"></span></div>
+    <div class="skeleton-row"><span class="skeleton-line"></span><span class="skeleton-line"></span><span class="skeleton-line"></span><span class="skeleton-line"></span></div>
+    <div class="skeleton-row"><span class="skeleton-line"></span><span class="skeleton-line"></span><span class="skeleton-line"></span><span class="skeleton-line"></span></div>
+    <div class="skeleton-row"><span class="skeleton-line"></span><span class="skeleton-line"></span><span class="skeleton-line"></span><span class="skeleton-line"></span></div>
+    <div class="skeleton-row"><span class="skeleton-line"></span><span class="skeleton-line"></span><span class="skeleton-line"></span><span class="skeleton-line"></span></div>
+  </div>
+  {% if flash and inline_flash %}<p class="flash" role="status">{{ flash }}</p>{% endif %}
+  <div class="toolbar">
+    <div class="toolbar-actions">
+      <a class="btn btn-primary" href="{{ panel.path }}/{{ resource.slug }}/new">
+        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="M12 5v14"/></svg>
+        New {{ resource.label }}
+      </a>
+      <a class="btn" href="{{ panel.path }}/{{ resource.slug }}/export">
+        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+        Export CSV
+      </a>
+      <button class="btn" hx-get="{{ panel.path }}/{{ resource.slug }}?q={{ list.query | urlencode }}{% if list.sort %}&sort={{ list.sort }}&dir={{ list.dir }}{% endif %}"
+              hx-target="#resource-table" hx-swap="outerHTML" hx-indicator="#resource-table-loading">
+        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 0 1 15-6.7L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-15 6.7L3 16"/><path d="M3 21v-5h5"/></svg>
+        Refresh
+      </button>
+      {% if list.search_enabled %}
+      <form class="list-search" method="get" action="{{ panel.path }}/{{ resource.slug }}" role="search">
+        <label class="sr-only" for="resource-search">Search {{ resource.label | lower }}</label>
+        <input type="search" id="resource-search" name="q" value="{{ list.query }}"
+               placeholder="Search {{ resource.label | lower }}..." autocomplete="off"
+               hx-get="{{ panel.path }}/{{ resource.slug }}"
+               hx-trigger="keyup changed delay:300ms, search"
+               hx-target="#resource-table" hx-swap="outerHTML" hx-push-url="true"
+               hx-include="closest form" hx-indicator="#resource-table-loading">
+        {% if list.sort %}<input type="hidden" name="sort" value="{{ list.sort }}"><input type="hidden" name="dir" value="{{ list.dir }}">{% endif %}
+        <button class="btn" type="submit">Search</button>
+        {% if list.query %}<a class="btn" href="{{ panel.path }}/{{ resource.slug }}{% if list.sort %}?sort={{ list.sort }}&dir={{ list.dir }}{% endif %}">Clear</a>{% endif %}
+      </form>
+      {% endif %}
+    </div>
+    <span class="muted">{{ resource.page.total }} record(s)</span>
+  </div>
+
+  <form method="post" action="{{ panel.path }}/{{ resource.slug }}/bulk-delete">
+    <div class="table-wrap">
+    <table class="table">
+      <thead>
+        <tr>
+          <th class="col-select"><input type="checkbox" data-select-all aria-label="Select all records on this page"></th>
+          {% for column in resource.columns %}
+          <th{% if column.kind == "number" %} class="cell-number"{% endif %}{% if list.sort == column.key %} aria-sort="{% if list.dir == 'desc' %}descending{% else %}ascending{% endif %}"{% endif %}>
+            {% if column.sortable %}
+            <a class="sort-link" href="?sort={{ column.key }}&dir={% if list.sort == column.key and list.dir != 'desc' %}desc{% else %}asc{% endif %}{% if list.query %}&q={{ list.query | urlencode }}{% endif %}"
+               hx-get="{{ panel.path }}/{{ resource.slug }}?sort={{ column.key }}&dir={% if list.sort == column.key and list.dir != 'desc' %}desc{% else %}asc{% endif %}{% if list.query %}&q={{ list.query | urlencode }}{% endif %}"
+               hx-target="#resource-table" hx-swap="outerHTML" hx-push-url="true" hx-indicator="#resource-table-loading">{{ column.label }}{% if list.sort == column.key %} <span aria-hidden="true">{% if list.dir == 'desc' %}▼{% else %}▲{% endif %}</span>{% endif %}</a>
+            {% else %}{{ column.label }}{% endif %}
+          </th>
+          {% endfor %}
+          <th class="col-actions">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in resource.page.records %}
+        <tr>
+          <td><input type="checkbox" name="ids" value="{{ row.id }}" aria-label="Select record {{ row.id }}"></td>
+          {% for cell in row.cells %}
+          <td{% if cell.kind == "number" %} class="cell-number"{% endif %}>
+            {% if cell.kind == "badge" %}<span class="badge">{{ cell.value }}</span>
+            {% elif cell.kind == "boolean" %}{% if cell.value == "true" %}<span class="bool-yes">✓</span>{% else %}<span class="bool-no">✗</span>{% endif %}
+            {% elif cell.kind == "link" %}<a href="{{ panel.path }}/{{ resource.slug }}/{{ row.id }}">{{ cell.value }}</a>
+            {% elif cell.kind == "rich_text" %}{{ cell.value | striptags }}
+            {% else %}{{ cell.value }}{% endif %}
+          </td>
+          {% endfor %}
+          <td>
+            <div class="row-actions">
+              <a class="icon-btn" href="{{ panel.path }}/{{ resource.slug }}/{{ row.id }}" aria-label="View record {{ row.id }}">
+                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+              </a>
+              <a class="icon-btn" href="{{ panel.path }}/{{ resource.slug }}/{{ row.id }}/edit" aria-label="Edit record {{ row.id }}">
+                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg>
+              </a>
+              <button class="icon-btn icon-btn-danger" type="submit"
+                      formaction="{{ panel.path }}/{{ resource.slug }}/{{ row.id }}/delete"
+                      data-confirm="Delete record {{ row.id }}? This action cannot be undone."
+                      aria-label="Delete record {{ row.id }}">
+                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><line x1="10" y1="11" x2="10" y2="17"/><line x1="14" y1="11" x2="14" y2="17"/></svg>
+              </button>
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+        {% if not resource.page.records %}
+        <tr>
+          <td colspan="{{ resource.columns | length + 2 }}" class="empty-cell">
+            {% if list.query %}
+            No records match your search. <a href="{{ panel.path }}/{{ resource.slug }}">Clear search</a>
+            {% else %}
+            No records yet.
+            {% endif %}
+          </td>
+        </tr>
+        {% endif %}
+      </tbody>
+    </table>
+    </div>
+    <div class="bulk-bar">
+      <button class="btn btn-danger" type="submit"
+              data-confirm="Delete the selected records? This action cannot be undone.">Delete selected</button>
+    </div>
+  </form>
+
+  <nav class="pagination" aria-label="Pagination">
+    {% if resource.page.page > 1 %}
+    <a class="btn" id="resource-table-prev" href="?page={{ resource.page.page - 1 }}{% if list.query %}&q={{ list.query | urlencode }}{% endif %}{% if list.sort %}&sort={{ list.sort }}&dir={{ list.dir }}{% endif %}"
+       hx-get="{{ panel.path }}/{{ resource.slug }}?page={{ resource.page.page - 1 }}{% if list.query %}&q={{ list.query | urlencode }}{% endif %}{% if list.sort %}&sort={{ list.sort }}&dir={{ list.dir }}{% endif %}"
+       hx-target="#resource-table" hx-swap="outerHTML" hx-push-url="true" hx-indicator="#resource-table-loading">Prev</a>
+    {% endif %}
+    <span class="muted">Page {{ resource.page.page }} / {{ resource.page.total_pages }}</span>
+    {% if resource.page.page < resource.page.total_pages %}
+    <a class="btn" id="resource-table-next" href="?page={{ resource.page.page + 1 }}{% if list.query %}&q={{ list.query | urlencode }}{% endif %}{% if list.sort %}&sort={{ list.sort }}&dir={{ list.dir }}{% endif %}"
+       hx-get="{{ panel.path }}/{{ resource.slug }}?page={{ resource.page.page + 1 }}{% if list.query %}&q={{ list.query | urlencode }}{% endif %}{% if list.sort %}&sort={{ list.sort }}&dir={{ list.dir }}{% endif %}"
+       hx-target="#resource-table" hx-swap="outerHTML" hx-push-url="true" hx-indicator="#resource-table-loading">Next</a>
+    {% endif %}
+  </nav>
+</div>

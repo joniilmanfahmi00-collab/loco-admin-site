@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ status }} - {{ panel.name }}</title>
+  {% include "admin/theme.html" %}
+  {% include "admin/styles.html" %}
+</head>
+<body class="login-body">
+  <main class="login-card error-card">
+    <p class="error-status" aria-hidden="true">{{ status }}</p>
+    <h1>{% if status == 401 %}Authentication required{% elif status == 403 %}Access denied{% elif status == 404 %}Not found{% elif status == 409 %}Conflict{% elif status == 422 %}Invalid request{% elif status == 429 %}Too many requests{% else %}Something went wrong{% endif %}</h1>
+    <p class="subtitle">{{ message }}</p>
+    <div class="form-actions">
+      <a class="btn btn-primary" href="{{ panel.path }}">Go to {{ panel.name }}</a>
+    </div>
+  </main>
+</body>
+</html>

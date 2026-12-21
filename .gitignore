@@ -1,0 +1,23 @@
+# Rust build output
+/target/
+/spike/loco-admin-spike/target/
+/spike/loco-admin-spike/target-*/
+
+# Node tooling for the rich text bundle (contributor-only)
+node_modules/
+crates/loco-admin/assets/rich-text/node_modules/
+
+# Runtime data
+*.sqlite
+*.sqlite-journal
+*.sqlite-wal
+*.sqlite-shm
+/spike/loco-admin-spike/storage/
+/spike/loco-admin-spike/storage-test/
+/storage/
+
+# Local scratch
+/preview-qa/
+*.log
+.env
+.env.*

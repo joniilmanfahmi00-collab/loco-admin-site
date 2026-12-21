@@ -1,0 +1,54 @@
+# Loco Admin
+
+**A batteries-included administration framework for Loco.rs, built with Rust and the HAT stack (HTMX, Alpine.js, Tailwind CSS).**
+
+> Status: Initial architecture specification. The APIs and examples in this repository are proposals, not implemented or verified Loco/SeaORM APIs.
+
+## Purpose
+
+Loco Admin aims to provide a framework-native way to build application administration interfaces without requiring developers to hand-build every route, controller, table, form, and page.
+
+It takes inspiration from the developer experience of batteries-included admin frameworks, while following Rust idioms and Loco's application lifecycle.
+
+## Core abstractions
+
+- **Panel**: an independently configured administration area.
+- **Resource**: a declaration of how a model or application domain is listed, viewed, created, edited, and managed.
+- **Page**: a custom administration page for workflows that do not fit CRUD.
+- **Widget**: a reusable dashboard or page component.
+
+Forms, tables, actions, policies, navigation, notifications, and relation managers support these abstractions.
+
+## Design principles
+
+1. Loco-first, not framework-agnostic.
+2. Explicit configuration over unsafe inference.
+3. Server-rendered HTML with progressive enhancement.
+4. Secure by default; authorization is enforced on the server.
+5. Bounded resource usage and predictable request lifecycles.
+6. Extensible without requiring a frontend SPA.
+7. Testable behavior and measurable performance.
+8. Clear separation between framework capabilities and application business logic.
+
+## Documentation map
+
+| Document | Scope |
+|---|---|
+| [01 Overview](01-overview.md) | Vision, goals, non-goals, terminology |
+| [02 Architecture](02-architecture.md) | Components, crate boundaries, request lifecycle |
+| [03 Panel System](03-panel-system.md) | Panel registration, routing, lifecycle |
+| [04 Resource System](04-resource-system.md) | Resource definitions and CRUD behavior |
+| [05 Form Builder](05-form-builder.md) | Fields, validation, form lifecycle |
+| [06 Table Builder](06-table-builder.md) | Columns, filters, sorting, pagination |
+| [07 Dashboard and Widgets](07-dashboard-widgets.md) | Dashboard, widgets, custom pages |
+| [08 Actions and Policies](08-actions-and-policies.md) | Authorization and action execution |
+| [09 Frontend System](09-frontend-system.md) | HTMX, Alpine.js, Tailwind CSS, assets |
+| [10 Runtime and Performance](10-runtime-and-performance.md) | Memory, concurrency, caching, cancellation |
+| [11 Security](11-security.md) | Threat model and security requirements |
+| [12 Extensibility](12-extensibility.md) | Custom fields, columns, widgets, hooks |
+| [13 Testing and Benchmarking](13-testing-and-benchmarking.md) | Quality strategy and performance gates |
+| [14 Roadmap](14-roadmap.md) | Delivery phases and acceptance criteria |
+
+## Important implementation note
+
+Do not treat illustrative Rust snippets as a stable API. Before implementation, verify the exact Loco, SeaORM, Rust, template-engine, and async-runtime versions selected by the project. Record those choices in architecture decision records (ADRs).

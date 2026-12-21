@@ -1,0 +1,22 @@
+[package]
+name = "loco-admin"
+description = "Batteries-included administration framework for Loco.rs applications"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+
+[dependencies]
+loco-rs = { version = "1.4", default-features = false, features = ["auth", "with-db"] }
+async-trait = "0.1"
+axum = { version = "0.8", features = ["multipart"] }
+sea-orm = { version = "2.0", default-features = false, features = ["with-chrono", "with-json"] }
+tower-http = { version = "0.6", features = ["timeout"] }
+tera = "2.4"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tokio = { version = "1", features = ["time"] }
+tracing = "0.1"
+uuid = { version = "1", features = ["v4"] }
+ammonia = "4"

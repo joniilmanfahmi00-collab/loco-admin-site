@@ -1,0 +1,35 @@
+{% extends "admin/layout.html" %}
+
+{% block title %}{{ resource.label }} #{{ record.id }} - {{ panel.name }}{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>{{ resource.label }} <span class="muted">#{{ record.id }}</span></h1>
+    <p class="subtitle"><a href="{{ panel.path }}/{{ resource.slug }}">Back to {{ resource.label | lower }}</a></p>
+  </div>
+  <div class="toolbar-actions">
+    {% if can_edit %}<a class="btn btn-primary" href="{{ panel.path }}/{{ resource.slug }}/{{ record.id }}/edit">Edit</a>{% endif %}
+    {% if can_delete %}
+    <form method="post" action="{{ panel.path }}/{{ resource.slug }}/{{ record.id }}/delete">
+      <button class="btn btn-danger" type="submit" data-confirm="Delete record {{ record.id }}? This action cannot be undone.">Delete</button>
+    </form>
+    {% endif %}
+  </div>
+</div>
+<section class="detail-card" aria-label="{{ resource.label }} record details">
+  <dl class="related-one-fields">
+    {% for row in record.rows %}
+    <div class="related-one-field">
+      <dt>{{ row.label }}</dt>
+      <dd>
+        {% if row.kind == "badge" %}<span class="badge">{{ row.value }}</span>
+        {% elif row.kind == "boolean" %}{% if row.value == "true" %}<span class="bool-yes">Yes</span>{% else %}<span class="bool-no">No</span>{% endif %}
+        {% elif row.kind == "rich_text" %}<div class="rich-content">{{ row.value | safe }}</div>
+        {% else %}{{ row.value }}{% endif %}
+      </dd>
+    </div>
+    {% endfor %}
+  </dl>
+</section>
+{% endblock %}

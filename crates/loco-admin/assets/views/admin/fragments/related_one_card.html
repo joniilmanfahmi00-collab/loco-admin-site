@@ -1,0 +1,30 @@
+<section class="related-section related-one" id="related-one-{{ name }}">
+  <div class="related-one-head">
+    <h2>{{ label }}</h2>
+    {% if record_id %}
+    <button class="btn" type="button"
+            hx-get="{{ form_url }}" hx-target="#related-one-{{ name }}" hx-swap="outerHTML">Edit</button>
+    {% endif %}
+  </div>
+  {% if record_id %}
+  <dl class="related-one-fields">
+    {% for row in rows %}
+    <div class="related-one-field">
+      <dt>{{ row.label }}</dt>
+      <dd>
+        {% if row.kind == "badge" %}<span class="badge">{{ row.value }}</span>
+        {% elif row.kind == "boolean" %}{% if row.value == "true" %}<span class="bool-yes">Yes</span>{% else %}<span class="bool-no">No</span>{% endif %}
+        {% else %}{{ row.value }}{% endif %}
+      </dd>
+    </div>
+    {% endfor %}
+  </dl>
+  {% if record_path %}<div class="related-one-actions"><a class="btn" href="{{ record_path }}/{{ record_id }}">Open</a></div>{% endif %}
+  {% else %}
+  <div class="related-one-empty">
+    <p class="muted">No {{ label | lower }} yet.</p>
+    <button class="btn btn-primary" type="button"
+            hx-get="{{ form_url }}" hx-target="#related-one-{{ name }}" hx-swap="outerHTML">Create {{ label }}</button>
+  </div>
+  {% endif %}
+</section>

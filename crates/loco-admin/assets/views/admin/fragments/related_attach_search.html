@@ -1,0 +1,14 @@
+{% if options %}
+<ul class="relation-options">
+  {% for option in options %}
+  <li>
+    <button type="button" class="relation-option"
+            hx-post="{{ attach_base }}/{{ option.id }}"
+            hx-target="#related-{{ name }}-list"
+            hx-swap="innerHTML" hx-indicator="#related-{{ name }}-loading">{{ option.label }}</button>
+  </li>
+  {% endfor %}
+</ul>
+{% else %}
+<p class="muted">No matches.</p>
+{% endif %}

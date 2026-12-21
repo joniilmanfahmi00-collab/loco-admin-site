@@ -1,0 +1,13 @@
+<section class="related-section">
+  <h2>{{ label }}</h2>
+  <div id="related-{{ name }}-list">{{ list_html | safe }}</div>
+  {% if allow_attach %}
+  <div class="related-attach">
+    <input type="search" placeholder="Add existing {{ label | lower }}..." aria-label="Add existing {{ label | lower }}"
+           hx-get="{{ attach_search_url }}" hx-trigger="keyup changed delay:300ms, search"
+           hx-target="#related-{{ name }}-attach-results" hx-swap="innerHTML" hx-indicator="#related-{{ name }}-attach-indicator">
+    <span class="spinner htmx-indicator" id="related-{{ name }}-attach-indicator" role="status"><span class="sr-only">Searching...</span></span>
+    <div id="related-{{ name }}-attach-results"></div>
+  </div>
+  {% endif %}
+</section>

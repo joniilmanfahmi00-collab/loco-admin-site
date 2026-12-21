@@ -1,0 +1,13 @@
+{% extends "admin/layout.html" %}
+
+{% block title %}{{ resource.label }} - {{ panel.name }}{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>{{ resource.label }}</h1>
+    <p class="subtitle">Manage {{ resource.label | lower }} records</p>
+  </div>
+</div>
+{% include "admin/fragments/resource_table.html" %}
+{% endblock %}

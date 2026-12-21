@@ -1,0 +1,10 @@
+<input type="hidden" name="{{ fk }}" value="{% if selected %}{{ selected.id }}{% endif %}">
+{% if selected %}
+<span class="chip">{{ selected.label }}</span>
+{% if nullable %}
+<button type="button" class="icon-btn" hx-get="{{ clear_url }}"
+        hx-target="#rel-{{ name }}-selected" aria-label="Clear selection">×</button>
+{% endif %}
+{% else %}
+<span class="muted">No selection</span>
+{% endif %}

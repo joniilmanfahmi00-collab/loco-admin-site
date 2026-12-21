@@ -1,0 +1,17 @@
+{
+  "name": "loco-admin-rich-text",
+  "private": true,
+  "description": "Tiptap adapter for Loco Admin rich text fields (contributor build only).",
+  "scripts": {
+    "build": "esbuild src/index.js --bundle --minify --format=iife --target=es2019 --outfile=../js/rich-text.min.js"
+  },
+  "dependencies": {
+    "@tiptap/core": "^2.11.0",
+    "@tiptap/extension-link": "^2.11.0",
+    "@tiptap/extension-underline": "^2.11.0",
+    "@tiptap/starter-kit": "^2.11.0"
+  },
+  "devDependencies": {
+    "esbuild": "^0.24.0"
+  }
+}
