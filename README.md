@@ -5,7 +5,7 @@
 [![docs.rs](https://img.shields.io/docsrs/loco-admin)](https://docs.rs/loco-admin)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-**A batteries-included administration framework for Loco.rs, built with Rust and the HAT stack (HTMX, Alpine.js, Tailwind CSS).**
+**A batteries-included administration framework for [Loco.rs](https://github.com/loco/loco), built with Rust and the HAT stack (HTMX, Alpine.js, Tailwind CSS).**
 
 > Status: v0.1.0 published on crates.io. See [the roadmap](docs/14-roadmap.md) for what is implemented and what remains.
 
