@@ -48,6 +48,9 @@ pub struct PanelConfig {
     /// Limiter shared by every route of this panel (derived from
     /// `rate_limit`; kept here so all route groups share one budget).
     pub rate_limiter: Arc<crate::rate_limit::RateLimiter>,
+    /// Mark the auth cookie `Secure` (default `true`). Only disable it for
+    /// local HTTP development - see [`PanelConfig::without_secure_cookies`].
+    pub cookie_secure: bool,
 }
 
 impl PanelConfig {
@@ -64,6 +67,7 @@ impl PanelConfig {
             rate_limiter: Arc::new(crate::rate_limit::RateLimiter::new(
                 crate::rate_limit::RateLimit::default(),
             )),
+            cookie_secure: true,
         }
     }
 
@@ -79,6 +83,17 @@ impl PanelConfig {
     #[must_use]
     pub fn without_rate_limit(mut self) -> Self {
         self.rate_limit = None;
+        self
+    }
+
+    /// Drop the `Secure` flag from the auth cookies.
+    ///
+    /// The flag is on by default; this is only for local development over
+    /// plain HTTP, where browsers would otherwise refuse to send the cookie.
+    /// Never do this in production.
+    #[must_use]
+    pub fn without_secure_cookies(mut self) -> Self {
+        self.cookie_secure = false;
         self
     }
 
@@ -314,6 +329,8 @@ pub fn mount(routes: AppRoutes, panel: Panel) -> AppRoutes {
     if let Some(access) = &access {
         dashboard_routes = dashboard_routes.layer(Extension(access.clone()));
     }
+    dashboard_routes =
+        dashboard_routes.layer(axum::middleware::from_fn(crate::csrf::same_origin_guard));
 
     let mut routes = routes.add_route(dashboard_routes);
 
@@ -339,6 +356,7 @@ pub fn mount(routes: AppRoutes, panel: Panel) -> AppRoutes {
             Routes::new()
                 .prefix(&config.path)
                 .add("/logout", post(crate::auth::logout))
+                .layer(axum::middleware::from_fn(crate::csrf::same_origin_guard))
                 .layer(Extension(config.clone())),
         );
     }
@@ -353,6 +371,7 @@ pub fn mount(routes: AppRoutes, panel: Panel) -> AppRoutes {
         if let Some(access) = &access {
             group = group.layer(Extension(access.clone()));
         }
+        group = group.layer(axum::middleware::from_fn(crate::csrf::same_origin_guard));
         routes = routes.add_route(group);
     }
     for page in panel.pages {
@@ -360,6 +379,7 @@ pub fn mount(routes: AppRoutes, panel: Panel) -> AppRoutes {
         if let Some(access) = &access {
             group = group.layer(Extension(access.clone()));
         }
+        group = group.layer(axum::middleware::from_fn(crate::csrf::same_origin_guard));
         routes = routes.add_route(group);
     }
 

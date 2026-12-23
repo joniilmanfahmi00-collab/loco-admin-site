@@ -18,6 +18,14 @@ and the project adheres to [Semantic Versioning](https://semver.org/).
   accounts are stored as `admin` in the spike application.
 - The spike's users model refuses to demote or delete the last
   administrator (a race-free check needs a row lock in production).
+- The panel auth cookies are now `Secure` by default (login and logout).
+  Plain-HTTP deployments must opt out with
+  `PanelConfig::without_secure_cookies()` or browsers will drop the cookie.
+- Every state-changing panel request (forms, relations, uploads, HTMX
+  fragments, login and logout) is now checked for a same origin inside the
+  panel, independent of the host's forgery middleware. See ADR 0031.
+- The README now states that login throttling and brute-force protection
+  of the login endpoint are the host application's responsibility.
 
 ## [0.1.0] - 2026-12-21
 

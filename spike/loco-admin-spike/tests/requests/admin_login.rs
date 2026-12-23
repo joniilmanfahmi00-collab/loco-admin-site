@@ -44,6 +44,7 @@ async fn login_sets_cookie_and_grants_access() {
             .to_string();
         assert!(cookie.starts_with("auth_token="), "got: {cookie}");
         assert!(cookie.contains("HttpOnly"), "got: {cookie}");
+        assert!(cookie.contains("Secure"), "got: {cookie}");
         let token_pair = cookie.split(';').next().unwrap_or_default().to_string();
 
         let res = request
@@ -141,6 +142,7 @@ async fn sign_out_control_is_rendered_and_logs_out() {
             .unwrap_or_default()
             .to_string();
         assert!(cookie.contains("Max-Age=0"), "got: {cookie}");
+        assert!(cookie.contains("Secure"), "got: {cookie}");
     })
     .await;
 }
@@ -159,6 +161,7 @@ async fn logout_clears_cookie() {
             .unwrap_or_default()
             .to_string();
         assert!(cookie.contains("Max-Age=0"), "got: {cookie}");
+        assert!(cookie.contains("Secure"), "got: {cookie}");
         let location = res
             .headers()
             .get("location")
