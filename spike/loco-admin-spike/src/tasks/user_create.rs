@@ -54,9 +54,14 @@ impl Task for UserCreate {
             }
         };
 
+        // Accounts created from the terminal are administrators. The role is
+        // written to the database (not the JWT), so it follows the principal
+        // on every request; browser signups keep the `member` default.
+        let mut active = user.into_active_model();
+        active.role = ActiveValue::Set(Some("admin".to_string()));
+
         // Set email verification sent (same as register controller)
-        let user = user
-            .into_active_model()
+        let user = active
             .set_email_verification_sent(&app_context.db)
             .await
             .map_err(|err| {

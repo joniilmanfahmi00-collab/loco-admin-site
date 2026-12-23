@@ -1,6 +1,7 @@
 use axum::http::{HeaderName, HeaderValue};
 use loco_admin_spike::{models::users, views::auth::LoginResponse};
 use loco_rs::{app::AppContext, TestServer};
+use sea_orm::{ActiveModelTrait, ActiveValue};
 
 const USER_EMAIL: &str = "test@loco.com";
 const USER_PASSWORD: &str = "1234";
@@ -10,7 +11,8 @@ pub struct LoggedInUser {
     pub token: String,
 }
 
-pub async fn init_user_login(request: &TestServer, ctx: &AppContext) -> LoggedInUser {
+/// Register, verify and log in a user, keeping the default `member` role.
+pub async fn init_member_login(request: &TestServer, ctx: &AppContext) -> LoggedInUser {
     let register_payload = serde_json::json!({
         "name": "loco",
         "email": USER_EMAIL,
@@ -47,6 +49,19 @@ pub async fn init_user_login(request: &TestServer, ctx: &AppContext) -> LoggedIn
             .await
             .unwrap(),
         token: login_response.token,
+    }
+}
+
+/// Like [`init_member_login`], then promote the user to `admin` in the
+/// database (most panel tests exercise administrator flows).
+pub async fn init_user_login(request: &TestServer, ctx: &AppContext) -> LoggedInUser {
+    let logged_in = init_member_login(request, ctx).await;
+    let mut active: users::ActiveModel = logged_in.user.into();
+    active.role = ActiveValue::Set(Some("admin".to_string()));
+    let user = active.update(&ctx.db).await.unwrap();
+    LoggedInUser {
+        user,
+        token: logged_in.token,
     }
 }
 

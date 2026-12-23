@@ -120,6 +120,7 @@ pub struct Panel {
     widgets: Vec<Arc<dyn WidgetOps>>,
     audit: Arc<dyn Audit>,
     authenticator: Option<Arc<dyn AdminAuthenticator>>,
+    access: Option<Arc<dyn crate::auth::PanelAccess>>,
 }
 
 impl std::fmt::Debug for Panel {
@@ -129,6 +130,7 @@ impl std::fmt::Debug for Panel {
             .field("resources", &self.resources.len())
             .field("pages", &self.pages.len())
             .field("widgets", &self.widgets.len())
+            .field("access", &self.access.is_some())
             .finish()
     }
 }
@@ -144,7 +146,18 @@ impl Panel {
             widgets: Vec::new(),
             audit: Arc::new(NoopAudit),
             authenticator: None,
+            access: None,
         }
+    }
+
+    /// Install the panel-level access policy (deny by default without one).
+    ///
+    /// It is enforced on every panel route after authentication; resource
+    /// and page policies still apply on top.
+    #[must_use]
+    pub fn access(mut self, access: impl crate::auth::PanelAccess + 'static) -> Self {
+        self.access = Some(Arc::new(access));
+        self
     }
 
     /// Register a resource on this panel.
@@ -251,6 +264,7 @@ pub fn mount(routes: AppRoutes, panel: Panel) -> AppRoutes {
     let config = panel.config.clone();
     let widgets = Arc::new(panel.widgets);
     let login_enabled = panel.authenticator.is_some();
+    let access = panel.access.clone();
 
     let dashboard = {
         let config = config.clone();
@@ -297,6 +311,9 @@ pub fn mount(routes: AppRoutes, panel: Panel) -> AppRoutes {
             config.path
         ))));
     }
+    if let Some(access) = &access {
+        dashboard_routes = dashboard_routes.layer(Extension(access.clone()));
+    }
 
     let mut routes = routes.add_route(dashboard_routes);
 
@@ -327,19 +344,23 @@ pub fn mount(routes: AppRoutes, panel: Panel) -> AppRoutes {
     }
 
     for resource in panel.resources {
-        routes = routes.add_route(crate::routes::resource_routes(
+        let mut group = crate::routes::resource_routes(
             config.clone(),
             resource,
             panel.audit.clone(),
             login_enabled,
-        ));
+        );
+        if let Some(access) = &access {
+            group = group.layer(Extension(access.clone()));
+        }
+        routes = routes.add_route(group);
     }
     for page in panel.pages {
-        routes = routes.add_route(crate::routes::page_routes(
-            config.clone(),
-            page,
-            login_enabled,
-        ));
+        let mut group = crate::routes::page_routes(config.clone(), page, login_enabled);
+        if let Some(access) = &access {
+            group = group.layer(Extension(access.clone()));
+        }
+        routes = routes.add_route(group);
     }
 
     routes

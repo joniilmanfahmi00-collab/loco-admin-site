@@ -1,4 +1,5 @@
 mod admin;
+mod admin_access;
 mod admin_advanced;
 mod admin_audit;
 mod admin_dashboard;

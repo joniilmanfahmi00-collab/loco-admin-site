@@ -41,6 +41,31 @@ pub trait AdminAuthenticator: Send + Sync {
     ) -> AdminResult<Option<String>>;
 }
 
+/// Panel-level access policy: who may enter the panel at all.
+///
+/// Enforced on every panel route (dashboard, resources, pages, uploads,
+/// relations, export) after authentication and before any handler runs.
+/// **Deny by default**: a panel without a policy denies every principal, so
+/// hosts must supply one - a valid host JWT alone is never enough.
+/// Resource and page policies still apply on top.
+#[async_trait]
+pub trait PanelAccess: Send + Sync {
+    /// Whether `principal` may use the panel (may query the database, so
+    /// role lookups are allowed).
+    async fn can_access(&self, db: &DatabaseConnection, principal: &UserClaims) -> bool;
+}
+
+/// Explicit opt-in to the pre-0.2 behaviour: every authenticated principal
+/// may use the panel. Prefer an application policy in production.
+pub struct AllowAllPanelAccess;
+
+#[async_trait]
+impl PanelAccess for AllowAllPanelAccess {
+    async fn can_access(&self, _db: &DatabaseConnection, _principal: &UserClaims) -> bool {
+        true
+    }
+}
+
 /// Request extension carrying the login path for the auth extractor.
 #[derive(Clone, Debug)]
 pub struct LoginPath(pub String);
@@ -76,7 +101,19 @@ impl FromRequestParts<AppContext> for PanelAuth {
                 return Err(crate::rate_limit::rate_limited_response(retry_after));
             }
         }
-        Ok(Self { claims: jwt.claims })
+        // Deny by default: no policy installed means no access.
+        let Some(access) = parts
+            .extensions
+            .get::<std::sync::Arc<dyn PanelAccess>>()
+            .cloned()
+        else {
+            return Err(AdminError::Forbidden.into_response());
+        };
+        if access.can_access(&state.db, &jwt.claims).await {
+            Ok(Self { claims: jwt.claims })
+        } else {
+            Err(AdminError::Forbidden.into_response())
+        }
     }
 }
 

@@ -1,11 +1,16 @@
 use async_trait::async_trait;
 use chrono::{offset::Local, Duration};
 use loco_rs::{auth::jwt, hash, prelude::*};
+use sea_orm::PaginatorTrait;
 use serde::{Deserialize, Serialize};
 use serde_json::Map;
 use uuid::Uuid;
 
 pub use super::_entities::users::{self, ActiveModel, Entity, Model};
+
+/// Role every newly created account gets unless the creator sets one
+/// explicitly (the browser signup path, fixtures, ...).
+pub const DEFAULT_ROLE: &str = "member";
 
 pub const MAGIC_LINK_LENGTH: i8 = 32;
 pub const MAGIC_LINK_EXPIRATION_MIN: i8 = 5;
@@ -43,7 +48,7 @@ impl Validatable for ActiveModel {
 
 #[async_trait::async_trait]
 impl ActiveModelBehavior for super::_entities::users::ActiveModel {
-    async fn before_save<C>(self, _db: &C, insert: bool) -> Result<Self, DbErr>
+    async fn before_save<C>(self, db: &C, insert: bool) -> Result<Self, DbErr>
     where
         C: ConnectionTrait,
     {
@@ -52,10 +57,82 @@ impl ActiveModelBehavior for super::_entities::users::ActiveModel {
             let mut this = self;
             this.pid = ActiveValue::Set(Uuid::new_v4());
             this.api_key = ActiveValue::Set(format!("lo-{}", Uuid::new_v4()));
+            // Least privilege: accounts created without an explicit role
+            // (browser signup included) start as members, never admins.
+            if matches!(this.role, ActiveValue::NotSet) {
+                this.role = ActiveValue::Set(Some(DEFAULT_ROLE.to_string()));
+            }
             Ok(this)
         } else {
+            // The panel reads roles from the database, so demoting the last
+            // administrator would lock everyone out.
+            //
+            // Race note: two admins demoting each other concurrently can
+            // still pass this check. Production should run it inside a
+            // transaction with a row lock on the admin rows.
+            let demoting = matches!(
+                &self.role,
+                ActiveValue::Set(role) if role.as_deref() != Some("admin")
+            );
+            if demoting {
+                // `id` is `Unchanged` on updates of a loaded model.
+                let id = match &self.id {
+                    ActiveValue::Set(id) | ActiveValue::Unchanged(id) => Some(*id),
+                    _ => None,
+                };
+                if let Some(id) = id {
+                    let was_admin = Entity::find_by_id(id)
+                        .one(db)
+                        .await?
+                        .map(|row| row.role.as_deref() == Some("admin"))
+                        .unwrap_or(false);
+                    if was_admin {
+                        let remaining = Entity::find()
+                            .filter(users::Column::Role.eq("admin"))
+                            .filter(users::Column::Id.ne(id))
+                            .count(db)
+                            .await?;
+                        if remaining == 0 {
+                            return Err(DbErr::Custom(
+                                "the last administrator cannot be demoted".to_string(),
+                            ));
+                        }
+                    }
+                }
+            }
             Ok(self)
         }
+    }
+
+    async fn before_delete<C>(self, db: &C) -> Result<Self, DbErr>
+    where
+        C: ConnectionTrait,
+    {
+        // Same invariant for deletion (single and bulk delete both go
+        // through Model::delete, which runs this hook). A loaded model maps
+        // to `Unchanged` active values, so both `Set` and `Unchanged` count.
+        let id = match &self.id {
+            ActiveValue::Set(id) | ActiveValue::Unchanged(id) => Some(*id),
+            _ => None,
+        };
+        let is_admin = matches!(
+            &self.role,
+            ActiveValue::Set(Some(role)) | ActiveValue::Unchanged(Some(role))
+                if role.as_str() == "admin"
+        );
+        if let (Some(id), true) = (id, is_admin) {
+            let remaining = Entity::find()
+                .filter(users::Column::Role.eq("admin"))
+                .filter(users::Column::Id.ne(id))
+                .count(db)
+                .await?;
+            if remaining == 0 {
+                return Err(DbErr::Custom(
+                    "the last administrator cannot be deleted".to_string(),
+                ));
+            }
+        }
+        Ok(self)
     }
 }
 
