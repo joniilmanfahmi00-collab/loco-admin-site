@@ -48,6 +48,29 @@ async fn bulk_delete_removes_selected_records() {
 
 #[tokio::test]
 #[serial]
+async fn bulk_delete_is_all_or_nothing() {
+    request::<App, _, _>(|request, ctx| async move {
+        let logged_in = prepare_data::init_user_login(&request, &ctx).await;
+        let (header, value) = prepare_data::auth_header(&logged_in.token);
+        let a = seed_post(&ctx, "A", false).await;
+
+        // The second id does not exist: the whole batch must roll back.
+        let res = request
+            .post("/admin/posts/bulk-delete")
+            .add_header(header, value)
+            .form(&[("ids", a.id.to_string()), ("ids", 999_999.to_string())])
+            .await;
+
+        assert_eq!(res.status_code(), 404, "got: {}", res.text());
+        let remaining = posts::Entity::find().all(&ctx.db).await.unwrap();
+        assert_eq!(remaining.len(), 1, "the first record must not be deleted");
+        assert_eq!(remaining[0].id, a.id);
+    })
+    .await;
+}
+
+#[tokio::test]
+#[serial]
 async fn bulk_delete_is_bounded() {
     request::<App, _, _>(|request, ctx| async move {
         let logged_in = prepare_data::init_user_login(&request, &ctx).await;

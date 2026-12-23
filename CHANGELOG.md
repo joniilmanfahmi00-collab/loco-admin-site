@@ -6,6 +6,17 @@ and the project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Fixed
+
+- `bulk_delete` now deletes the whole batch in one database transaction and
+  writes audit events only after the commit: a failing record rolls the batch
+  back instead of leaving a partial delete.
+- Attach, detach and has-one saves are now audited like the other mutations.
+- Uploaded files are cleaned up: files stored for a submission that later
+  fails validation or the database write are removed again, and the files of
+  replaced, cleared or deleted records are removed only after the database
+  write succeeded.
+
 ### Security
 
 - **Breaking:** a host-supplied `PanelAccess` policy is now enforced on

@@ -12,7 +12,7 @@ use std::sync::Arc;
 use async_trait::async_trait;
 use loco_rs::auth::jwt::UserClaims;
 use loco_rs::prelude::*;
-use sea_orm::{ColumnType, IdenStatic, Value};
+use sea_orm::{ColumnType, IdenStatic, TransactionTrait, Value};
 
 use crate::error::{AdminError, AdminResult};
 use crate::resource::{
@@ -424,6 +424,24 @@ where
             .map_err(db_error)?
             .ok_or(AdminError::NotFound)?;
         model.delete(db).await.map_err(db_error)?;
+        Ok(())
+    }
+
+    async fn delete_many(&self, db: &DatabaseConnection, ids: &[String]) -> AdminResult<()> {
+        // One transaction for the whole batch: a failing id rolls back the
+        // records already deleted instead of leaving a partial delete.
+        let txn = db.begin().await.map_err(db_error)?;
+        for id in ids {
+            let pk = self.pk_value(id)?;
+            let model = E::find()
+                .filter(self.primary_key.eq(pk))
+                .one(&txn)
+                .await
+                .map_err(db_error)?
+                .ok_or(AdminError::NotFound)?;
+            model.delete(&txn).await.map_err(db_error)?;
+        }
+        txn.commit().await.map_err(db_error)?;
         Ok(())
     }
 

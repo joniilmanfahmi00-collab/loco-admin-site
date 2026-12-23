@@ -507,6 +507,17 @@ pub trait ResourceOps: Send + Sync {
     /// Delete a record by primary-key string.
     async fn delete(&self, db: &DatabaseConnection, id: &str) -> AdminResult<()>;
 
+    /// Delete several records atomically: either all are removed or none.
+    ///
+    /// The default implementation is a plain loop; backends that can run a
+    /// transaction override it so a bulk action never half-applies.
+    async fn delete_many(&self, db: &DatabaseConnection, ids: &[String]) -> AdminResult<()> {
+        for id in ids {
+            self.delete(db, id).await?;
+        }
+        Ok(())
+    }
+
     /// Declared relations (static metadata for form rendering).
     fn relations(&self) -> Vec<RelationConfigView>;
     /// Search one relation's selectable records.

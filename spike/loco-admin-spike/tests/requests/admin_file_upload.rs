@@ -231,11 +231,11 @@ async fn clearing_a_file_field_sets_the_column_null() {
         let model = find_post(&ctx, "Clearable file")
             .await
             .expect("post must exist");
-        assert!(model.attachment.is_some());
+        let old = model.attachment.clone().expect("file must be stored");
 
         let res = request
             .post(&format!("/admin/posts/{}", model.id))
-            .add_header(header, value)
+            .add_header(header.clone(), value.clone())
             .form(&serde_json::json!({
                 "title": "Clearable file",
                 "attachment__clear": "1",
@@ -246,6 +246,196 @@ async fn clearing_a_file_field_sets_the_column_null() {
             .await
             .expect("post must exist");
         assert!(model.attachment.is_none(), "clear must null the column");
+
+        // The cleared file is removed from storage after the DB write.
+        let res = request
+            .get(&format!("/admin/posts/uploads/{old}"))
+            .add_header(header, value)
+            .await;
+        assert_eq!(res.status_code(), 404, "a cleared file must be removed");
+    })
+    .await;
+}
+
+/// Number of files stored under the spike's posts upload prefix.
+async fn stored_files(ctx: &loco_rs::app::AppContext) -> usize {
+    ctx.storage
+        .list(std::path::Path::new("admin-uploads/admin/posts"), false)
+        .await
+        .map(|entries| entries.len())
+        .unwrap_or(0)
+}
+
+#[tokio::test]
+#[serial]
+async fn rejected_submissions_do_not_leave_stored_files() {
+    request::<App, _, _>(|request, ctx| async move {
+        let logged_in = prepare_data::init_user_login(&request, &ctx).await;
+        let (header, value) = prepare_data::auth_header(&logged_in.token);
+        let before = stored_files(&ctx).await;
+
+        // A valid file with the required title missing: the DB write fails.
+        let form = MultipartForm::new().add_part(
+            "attachment",
+            Part::bytes(PNG.to_vec())
+                .file_name("x.png")
+                .mime_type("image/png"),
+        );
+        let res = request
+            .post("/admin/posts")
+            .add_header(header, value)
+            .multipart(form)
+            .await;
+        assert_eq!(res.status_code(), 422, "got: {}", res.text());
+
+        assert_eq!(
+            stored_files(&ctx).await,
+            before,
+            "a rejected submission must not leave stored files behind"
+        );
+    })
+    .await;
+}
+
+#[tokio::test]
+#[serial]
+async fn replacing_or_deleting_a_record_removes_its_files() {
+    request::<App, _, _>(|request, ctx| async move {
+        let logged_in = prepare_data::init_user_login(&request, &ctx).await;
+        let (header, value) = prepare_data::auth_header(&logged_in.token);
+
+        let res = request
+            .post("/admin/posts")
+            .add_header(header.clone(), value.clone())
+            .multipart(upload_form("Owned file", PNG, "a.png", "image/png"))
+            .await;
+        assert_eq!(res.status_code(), 303, "got: {}", res.text());
+        let model = find_post(&ctx, "Owned file").await.expect("post");
+        let old = model.attachment.clone().expect("file must be stored");
+        let old_url = format!("/admin/posts/uploads/{old}");
+        let res = request
+            .get(&old_url)
+            .add_header(header.clone(), value.clone())
+            .await;
+        assert_eq!(res.status_code(), 200);
+
+        // Replace the file: the old one only goes after the DB write.
+        let res = request
+            .post(&format!("/admin/posts/{}", model.id))
+            .add_header(header.clone(), value.clone())
+            .multipart(upload_form("Owned file", PDF, "b.pdf", "application/pdf"))
+            .await;
+        assert_eq!(res.status_code(), 303, "got: {}", res.text());
+        let model = find_post(&ctx, "Owned file").await.expect("post");
+        let new = model.attachment.clone().expect("file must be stored");
+        assert_ne!(new, old, "a new upload must replace the old file");
+        let res = request
+            .get(&old_url)
+            .add_header(header.clone(), value.clone())
+            .await;
+        assert_eq!(res.status_code(), 404, "the replaced file must be removed");
+        let new_url = format!("/admin/posts/uploads/{new}");
+        let res = request
+            .get(&new_url)
+            .add_header(header.clone(), value.clone())
+            .await;
+        assert_eq!(res.status_code(), 200, "the new file must be served");
+
+        // Deleting the record removes its file too.
+        let res = request
+            .post(&format!("/admin/posts/{}/delete", model.id))
+            .add_header(header.clone(), value.clone())
+            .await;
+        assert_eq!(res.status_code(), 303);
+        let res = request.get(&new_url).add_header(header, value).await;
+        assert_eq!(res.status_code(), 404, "a deleted record's file must go");
+    })
+    .await;
+}
+
+#[tokio::test]
+#[serial]
+async fn a_failed_update_keeps_the_old_file_and_drops_the_new_one() {
+    request::<App, _, _>(|request, ctx| async move {
+        let logged_in = prepare_data::init_user_login(&request, &ctx).await;
+        let (header, value) = prepare_data::auth_header(&logged_in.token);
+
+        let res = request
+            .post("/admin/posts")
+            .add_header(header.clone(), value.clone())
+            .multipart(upload_form("Kept file", PNG, "a.png", "image/png"))
+            .await;
+        assert_eq!(res.status_code(), 303, "got: {}", res.text());
+        let model = find_post(&ctx, "Kept file").await.expect("post");
+        let old = model.attachment.clone().expect("file must be stored");
+        let before = stored_files(&ctx).await;
+
+        // A new file, but the required title is missing: nothing is written.
+        let form = MultipartForm::new().add_part(
+            "attachment",
+            Part::bytes(PDF.to_vec())
+                .file_name("b.pdf")
+                .mime_type("application/pdf"),
+        );
+        let res = request
+            .post(&format!("/admin/posts/{}", model.id))
+            .add_header(header.clone(), value.clone())
+            .multipart(form)
+            .await;
+        assert_eq!(res.status_code(), 422, "got: {}", res.text());
+
+        assert_eq!(
+            stored_files(&ctx).await,
+            before,
+            "the rejected new file must be removed"
+        );
+        let res = request
+            .get(&format!("/admin/posts/uploads/{old}"))
+            .add_header(header, value)
+            .await;
+        assert_eq!(res.status_code(), 200, "the current file must survive");
+    })
+    .await;
+}
+
+#[tokio::test]
+#[serial]
+async fn bulk_deleting_records_removes_their_files() {
+    request::<App, _, _>(|request, ctx| async move {
+        let logged_in = prepare_data::init_user_login(&request, &ctx).await;
+        let (header, value) = prepare_data::auth_header(&logged_in.token);
+
+        let mut ids = Vec::new();
+        let mut urls = Vec::new();
+        for (title, name) in [("Bulk one", "one.png"), ("Bulk two", "two.png")] {
+            let res = request
+                .post("/admin/posts")
+                .add_header(header.clone(), value.clone())
+                .multipart(upload_form(title, PNG, name, "image/png"))
+                .await;
+            assert_eq!(res.status_code(), 303, "got: {}", res.text());
+            let model = find_post(&ctx, title).await.expect("post");
+            urls.push(format!(
+                "/admin/posts/uploads/{}",
+                model.attachment.clone().expect("file must be stored")
+            ));
+            ids.push(("ids", model.id.to_string()));
+        }
+
+        let res = request
+            .post("/admin/posts/bulk-delete")
+            .add_header(header.clone(), value.clone())
+            .form(&ids)
+            .await;
+        assert_eq!(res.status_code(), 303, "got: {}", res.text());
+
+        for url in urls {
+            let res = request
+                .get(&url)
+                .add_header(header.clone(), value.clone())
+                .await;
+            assert_eq!(res.status_code(), 404, "bulk delete must remove {url}");
+        }
     })
     .await;
 }

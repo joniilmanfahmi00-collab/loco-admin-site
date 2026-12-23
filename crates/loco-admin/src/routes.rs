@@ -270,6 +270,15 @@ fn uploads_prefix(panel_path: &str, resource_slug: &str) -> String {
     )
 }
 
+/// Files stored by one submission plus any field errors.
+struct StoredUploads {
+    /// Field-level problems (validation or storage).
+    errors: Vec<FieldError>,
+    /// Full storage keys written by this request; callers remove them again
+    /// when the submission fails downstream.
+    stored: Vec<String>,
+}
+
 /// Validate and store the submitted file parts, then turn each stored file
 /// into the field's value pair.
 ///
@@ -283,7 +292,7 @@ async fn store_uploads(
     fields: &[FieldView],
     prefix: &str,
     input: &mut FormInput,
-) -> Vec<FieldError> {
+) -> StoredUploads {
     let mut errors = Vec::new();
     let mut pending: Vec<(String, String, Bytes)> = Vec::new();
 
@@ -350,13 +359,20 @@ async fn store_uploads(
     }
 
     if !errors.is_empty() {
-        return errors;
+        return StoredUploads {
+            errors,
+            stored: Vec::new(),
+        };
     }
 
+    let mut stored_keys = Vec::new();
     for (field, stored, bytes) in pending {
         let key = format!("{prefix}/{stored}");
         match ctx.storage.upload(std::path::Path::new(&key), &bytes).await {
-            Ok(()) => input.push(field, stored),
+            Ok(()) => {
+                input.push(field, stored);
+                stored_keys.push(key);
+            }
             Err(err) => {
                 tracing::error!(error = %err, "failed to store an uploaded file");
                 errors.push(FieldError {
@@ -366,7 +382,78 @@ async fn store_uploads(
             }
         }
     }
-    errors
+    StoredUploads {
+        errors,
+        stored: stored_keys,
+    }
+}
+
+/// Storage key of one stored file of a resource.
+fn upload_key(prefix: &str, stored: &str) -> String {
+    format!("{prefix}/{stored}")
+}
+
+/// Remove stored uploads, logging failures: cleanup must never turn a
+/// successful request into an error.
+async fn remove_uploads(ctx: &AppContext, keys: &[String]) {
+    for key in keys {
+        if let Err(err) = ctx.storage.delete(std::path::Path::new(key)).await {
+            tracing::warn!(error = %err, key = %key, "failed to remove an uploaded file");
+        }
+    }
+}
+
+/// Stored file names of `record` for the resource's file fields.
+fn record_file_names(record: &RecordView, fields: &[FieldView]) -> Vec<String> {
+    fields
+        .iter()
+        .filter(|field| field.kind == FieldKind::File)
+        .filter_map(|field| record.form_values.get(&field.name))
+        .filter(|name| !name.is_empty())
+        .cloned()
+        .collect()
+}
+
+/// Storage keys of the previous files that `input` replaces or clears.
+///
+/// A file field that is absent from `input` was not touched and keeps its
+/// file; an empty submitted value clears it, a different one replaces it.
+fn replaced_upload_keys(
+    prefix: &str,
+    record: &RecordView,
+    fields: &[FieldView],
+    input: &FormInput,
+) -> Vec<String> {
+    fields
+        .iter()
+        .filter(|field| field.kind == FieldKind::File)
+        .filter_map(|field| {
+            let old = record.form_values.get(&field.name)?;
+            if old.is_empty() {
+                return None;
+            }
+            match input.get(&field.name) {
+                Some(new) if new == old => None,
+                Some(_) => Some(upload_key(prefix, old)),
+                None => None,
+            }
+        })
+        .collect()
+}
+
+/// Put the still-referenced file names back into `input` after a failed
+/// submission: the new files were just removed, so echoing their names would
+/// point the form at files that no longer exist.
+fn restore_file_inputs(previous: Option<&RecordView>, fields: &[FieldView], input: &mut FormInput) {
+    for field in fields.iter().filter(|field| field.kind == FieldKind::File) {
+        input.remove(&field.name);
+        if let Some(old) = previous
+            .and_then(|record| record.form_values.get(&field.name))
+            .filter(|name| !name.is_empty())
+        {
+            input.push(field.name.clone(), old.clone());
+        }
+    }
 }
 
 /// Query parameters of list pages.
@@ -765,15 +852,20 @@ async fn create(
     if !state.resource.can(&jwt.claims, Action::Create) {
         return Err(AdminError::Forbidden);
     }
-    let upload_errors = store_uploads(
-        &ctx,
-        &state.resource.form_fields(),
-        &uploads_prefix(&state.panel.path, state.resource.slug()),
-        &mut input,
-    )
-    .await;
+    let fields = state.resource.form_fields();
+    let prefix = uploads_prefix(&state.panel.path, state.resource.slug());
+    let StoredUploads {
+        errors: upload_errors,
+        stored,
+    } = store_uploads(&ctx, &fields, &prefix, &mut input).await;
     let outcome = if upload_errors.is_empty() {
-        state.resource.create(&ctx.db, &input).await?
+        match state.resource.create(&ctx.db, &input).await {
+            Ok(outcome) => outcome,
+            Err(err) => {
+                remove_uploads(&ctx, &stored).await;
+                return Err(err);
+            }
+        }
     } else {
         FormOutcome::Invalid(upload_errors)
     };
@@ -784,9 +876,11 @@ async fn create(
         }
         FormOutcome::Updated => Ok(redirect(&format!("{}?flash=updated", state.base_url()))),
         FormOutcome::Invalid(errors) => {
+            // Nothing references the new files: the record was not written.
+            remove_uploads(&ctx, &stored).await;
+            restore_file_inputs(None, &fields, &mut input);
             let values = input.to_form_values();
-            let fields =
-                ResourceState::merge_fields(state.resource.form_fields(), &values, &errors);
+            let fields = ResourceState::merge_fields(fields, &values, &errors);
             let form = state.form_data(
                 format!("New {}", state.resource.label()),
                 state.base_url(),
@@ -816,20 +910,32 @@ async fn update(
     if !state.resource.can(&jwt.claims, Action::Update) {
         return Err(AdminError::Forbidden);
     }
-    let upload_errors = store_uploads(
-        &ctx,
-        &state.resource.form_fields(),
-        &uploads_prefix(&state.panel.path, state.resource.slug()),
-        &mut input,
-    )
-    .await;
+    let fields = state.resource.form_fields();
+    let prefix = uploads_prefix(&state.panel.path, state.resource.slug());
+    let previous = state.resource.find(&ctx.db, &id).await?;
+    let StoredUploads {
+        errors: upload_errors,
+        stored,
+    } = store_uploads(&ctx, &fields, &prefix, &mut input).await;
     let outcome = if upload_errors.is_empty() {
-        state.resource.update(&ctx.db, &id, &input).await?
+        match state.resource.update(&ctx.db, &id, &input).await {
+            Ok(outcome) => outcome,
+            Err(err) => {
+                remove_uploads(&ctx, &stored).await;
+                return Err(err);
+            }
+        }
     } else {
         FormOutcome::Invalid(upload_errors)
     };
     match outcome {
         FormOutcome::Updated => {
+            // Only after the DB write succeeded: drop the files this
+            // submission replaced or cleared.
+            if let Some(previous) = &previous {
+                let replaced = replaced_upload_keys(&prefix, previous, &fields, &input);
+                remove_uploads(&ctx, &replaced).await;
+            }
             record_audit(
                 &ctx.db,
                 &state,
@@ -845,9 +951,11 @@ async fn update(
             Ok(redirect(&format!("{}?flash=created", state.base_url())))
         }
         FormOutcome::Invalid(errors) => {
+            // Nothing references the new files: the record was not written.
+            remove_uploads(&ctx, &stored).await;
+            restore_file_inputs(previous.as_ref(), &fields, &mut input);
             let values = input.to_form_values();
-            let fields =
-                ResourceState::merge_fields(state.resource.form_fields(), &values, &errors);
+            let fields = ResourceState::merge_fields(fields, &values, &errors);
             let form = state.form_data(
                 format!("Edit {}", state.resource.label()),
                 format!("{}/{}", state.base_url(), id),
@@ -874,8 +982,19 @@ async fn delete(
     if !state.resource.can(&jwt.claims, Action::Delete) {
         return Err(AdminError::Forbidden);
     }
+    // The stored file names are read before the row disappears; the files
+    // themselves only go after the DB write succeeded.
+    let prefix = uploads_prefix(&state.panel.path, state.resource.slug());
+    let files = state
+        .resource
+        .find(&ctx.db, &id)
+        .await?
+        .map(|record| record_file_names(&record, &state.resource.form_fields()))
+        .unwrap_or_default();
     state.resource.delete(&ctx.db, &id).await?;
     record_audit(&ctx.db, &state, &jwt.claims, AuditAction::Delete, Some(id)).await;
+    let keys: Vec<String> = files.iter().map(|name| upload_key(&prefix, name)).collect();
+    remove_uploads(&ctx, &keys).await;
     Ok(redirect(&format!("{}?flash=deleted", state.base_url())))
 }
 
@@ -906,8 +1025,26 @@ async fn bulk_delete(
         )));
     }
 
+    // Collect the records' uploaded files first: after the transaction
+    // commits, the rows (and their file names) are gone.
+    let prefix = uploads_prefix(&state.panel.path, state.resource.slug());
+    let fields = state.resource.form_fields();
+    let mut file_keys = Vec::new();
     for id in &ids {
-        state.resource.delete(&ctx.db, id).await?;
+        if let Some(record) = state.resource.find(&ctx.db, id).await? {
+            file_keys.extend(
+                record_file_names(&record, &fields)
+                    .iter()
+                    .map(|name| upload_key(&prefix, name)),
+            );
+        }
+    }
+
+    // All or nothing: one failing record rolls the whole batch back.
+    state.resource.delete_many(&ctx.db, &ids).await?;
+
+    // Only after the commit: audit events and file removal.
+    for id in &ids {
         record_audit(
             &ctx.db,
             &state,
@@ -917,6 +1054,7 @@ async fn bulk_delete(
         )
         .await;
     }
+    remove_uploads(&ctx, &file_keys).await;
 
     Ok(redirect(&format!(
         "{}?flash=bulk_deleted",
@@ -1427,6 +1565,14 @@ async fn related_attach(
         .resource
         .attach_related(&ctx.db, &id, &name, &related_id)
         .await?;
+    record_audit(
+        &ctx.db,
+        &state,
+        &jwt.claims,
+        AuditAction::Update,
+        Some(id.clone()),
+    )
+    .await;
     render_related_list(&v, &state, &ctx.db, &id, &name, 1, "").await
 }
 
@@ -1445,6 +1591,14 @@ async fn related_detach(
         .resource
         .detach_related(&ctx.db, &id, &name, &related_id)
         .await?;
+    record_audit(
+        &ctx.db,
+        &state,
+        &jwt.claims,
+        AuditAction::Update,
+        Some(id.clone()),
+    )
+    .await;
     render_related_list(&v, &state, &ctx.db, &id, &name, 1, "").await
 }
 
@@ -1606,29 +1760,54 @@ async fn related_one_save(
     if !state.resource.can(&jwt.claims, Action::Update) {
         return Err(AdminError::Forbidden);
     }
-    let upload_errors = store_uploads(
-        &ctx,
-        &state.resource.related_one_fields(&name)?,
-        &uploads_prefix(&state.panel.path, state.resource.slug()),
-        &mut input,
-    )
-    .await;
+    let fields = state.resource.related_one_fields(&name)?;
+    let prefix = uploads_prefix(&state.panel.path, state.resource.slug());
+    let previous = state.resource.related_one(&ctx.db, &id, &name).await?;
+    let StoredUploads {
+        errors: upload_errors,
+        stored,
+    } = store_uploads(&ctx, &fields, &prefix, &mut input).await;
     let outcome = if upload_errors.is_empty() {
-        state
+        match state
             .resource
             .save_related_one(&ctx.db, &id, &name, &input)
-            .await?
+            .await
+        {
+            Ok(outcome) => outcome,
+            Err(err) => {
+                remove_uploads(&ctx, &stored).await;
+                return Err(err);
+            }
+        }
     } else {
         FormOutcome::Invalid(upload_errors)
     };
     match outcome {
         FormOutcome::Invalid(errors) => {
+            // Nothing references the new files: the related record was not
+            // written.
+            remove_uploads(&ctx, &stored).await;
+            restore_file_inputs(previous.as_ref(), &fields, &mut input);
             let response =
                 render_related_one_form(&v, &state, &ctx.db, &id, &name, Some(&input), &errors)
                     .await?;
             with_status(response, StatusCode::UNPROCESSABLE_ENTITY)
         }
         FormOutcome::Created(_) | FormOutcome::Updated => {
+            // Only after the DB write succeeded: drop the files this
+            // submission replaced or cleared.
+            if let Some(previous) = &previous {
+                let replaced = replaced_upload_keys(&prefix, previous, &fields, &input);
+                remove_uploads(&ctx, &replaced).await;
+            }
+            record_audit(
+                &ctx.db,
+                &state,
+                &jwt.claims,
+                AuditAction::Update,
+                Some(id.clone()),
+            )
+            .await;
             render_related_one_card(&v, &state, &ctx.db, &id, &name).await
         }
     }
