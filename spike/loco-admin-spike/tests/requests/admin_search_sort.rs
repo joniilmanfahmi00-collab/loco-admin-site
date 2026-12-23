@@ -58,6 +58,47 @@ async fn search_filters_the_list_and_reports_the_filtered_total() {
 
 #[tokio::test]
 #[serial]
+async fn search_is_case_insensitive_and_matches_wildcards_literally() {
+    request::<App, _, _>(|request, ctx| async move {
+        let logged_in = prepare_data::init_user_login(&request, &ctx).await;
+        let (header, value) = prepare_data::auth_header(&logged_in.token);
+        seed_post(&ctx, "Quarterly 100% done").await;
+        seed_post(&ctx, "Under_score notes").await;
+        seed_post(&ctx, "Plain title").await;
+
+        // A different case matches the same row.
+        let res = request
+            .get("/admin/posts?q=QUARTERLY")
+            .add_header(header.clone(), value.clone())
+            .await;
+        let body = res.text();
+        assert!(body.contains("Quarterly 100% done"), "got: {body}");
+        assert!(body.contains("1 record(s)"), "got: {body}");
+
+        // % is literal, not a wildcard matching every row.
+        let res = request
+            .get("/admin/posts?q=100%25")
+            .add_header(header.clone(), value.clone())
+            .await;
+        let body = res.text();
+        assert!(body.contains("Quarterly 100% done"), "got: {body}");
+        assert!(!body.contains("Plain title"), "got: {body}");
+        assert!(body.contains("1 record(s)"), "got: {body}");
+
+        // _ is literal too.
+        let res = request
+            .get("/admin/posts?q=Under_score")
+            .add_header(header, value)
+            .await;
+        let body = res.text();
+        assert!(body.contains("Under_score notes"), "got: {body}");
+        assert!(!body.contains("Plain title"), "got: {body}");
+    })
+    .await;
+}
+
+#[tokio::test]
+#[serial]
 async fn sorting_honors_only_allowlisted_columns() {
     request::<App, _, _>(|request, ctx| async move {
         let logged_in = prepare_data::init_user_login(&request, &ctx).await;

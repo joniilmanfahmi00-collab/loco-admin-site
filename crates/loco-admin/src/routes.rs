@@ -1074,23 +1074,7 @@ async fn export(
     }
 
     let columns = state.resource.table_columns();
-    let per_page = crate::resource::MAX_PER_PAGE;
-    let mut rows = Vec::new();
-    let mut page = 1;
-    loop {
-        let query = crate::resource::ListQuery {
-            page,
-            per_page,
-            ..Default::default()
-        };
-        let data = state.resource.list(&ctx.db, &query).await?;
-        rows.extend(data.records);
-        if page >= data.total_pages || rows.len() as u64 >= MAX_EXPORT_ROWS {
-            break;
-        }
-        page += 1;
-    }
-    rows.truncate(MAX_EXPORT_ROWS as usize);
+    let rows = state.resource.export_rows(&ctx.db, MAX_EXPORT_ROWS).await?;
 
     let mut csv = String::new();
     csv.push_str(
