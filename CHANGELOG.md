@@ -6,6 +6,8 @@ and the project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-23
+
 ### Fixed
 
 - `bulk_delete` now deletes the whole batch in one database transaction and

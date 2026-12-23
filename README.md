@@ -7,7 +7,7 @@
 
 **A batteries-included administration framework for [Loco.rs](https://github.com/loco-rs/loco), built with Rust and the HAT stack (HTMX, Alpine.js, Tailwind CSS).**
 
-> Status: v0.1.0 published on crates.io. See [the roadmap](docs/14-roadmap.md) for what is implemented and what remains.
+> Status: v0.2.0 published on crates.io. See [the roadmap](docs/14-roadmap.md) for what is implemented and what remains.
 
 ## Purpose
 
