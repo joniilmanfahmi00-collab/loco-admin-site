@@ -125,6 +125,39 @@ async fn export_returns_bounded_csv() {
 
 #[tokio::test]
 #[serial]
+async fn export_fetches_every_row_across_keyset_batches() {
+    request::<App, _, _>(|request, ctx| async move {
+        let logged_in = prepare_data::init_user_login(&request, &ctx).await;
+        let (header, value) = prepare_data::auth_header(&logged_in.token);
+
+        // More rows than one keyset batch (500) to force a second batch.
+        for i in 0..505 {
+            seed_post(&ctx, &format!("Export row {i:03}"), false).await;
+        }
+
+        let res = request
+            .get("/admin/posts/export")
+            .add_header(header, value)
+            .await;
+        assert_eq!(res.status_code(), 200, "got: {}", res.text());
+
+        let csv = res.text();
+        let lines: Vec<&str> = csv.lines().collect();
+        assert_eq!(lines.len(), 1 + 505, "header plus every row");
+        assert_eq!(
+            lines
+                .iter()
+                .filter(|line| line.contains("Export row"))
+                .count(),
+            505,
+            "no row may be skipped or repeated across batches"
+        );
+    })
+    .await;
+}
+
+#[tokio::test]
+#[serial]
 async fn multiple_panels_serve_independently() {
     request::<App, _, _>(|request, ctx| async move {
         let logged_in = prepare_data::init_user_login(&request, &ctx).await;

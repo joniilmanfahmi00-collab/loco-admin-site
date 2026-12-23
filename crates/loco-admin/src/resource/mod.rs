@@ -518,6 +518,40 @@ pub trait ResourceOps: Send + Sync {
         Ok(())
     }
 
+    /// Rows for a CSV export, at most `limit`, in the default (primary-key)
+    /// order.
+    ///
+    /// The default implementation pages through [`Self::list`]; backends that
+    /// can seek by primary key override it to skip the COUNT and OFFSET work
+    /// of every page.
+    async fn export_rows(
+        &self,
+        db: &DatabaseConnection,
+        limit: u64,
+    ) -> AdminResult<Vec<RecordView>> {
+        let mut rows = Vec::new();
+        let mut page = 1;
+        loop {
+            let data = self
+                .list(
+                    db,
+                    &ListQuery {
+                        page,
+                        per_page: MAX_PER_PAGE,
+                        ..Default::default()
+                    },
+                )
+                .await?;
+            rows.extend(data.records);
+            if page >= data.total_pages || rows.len() as u64 >= limit {
+                break;
+            }
+            page += 1;
+        }
+        rows.truncate(limit as usize);
+        Ok(rows)
+    }
+
     /// Declared relations (static metadata for form rendering).
     fn relations(&self) -> Vec<RelationConfigView>;
     /// Search one relation's selectable records.

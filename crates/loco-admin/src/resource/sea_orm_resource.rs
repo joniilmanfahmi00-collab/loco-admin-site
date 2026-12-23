@@ -12,7 +12,8 @@ use std::sync::Arc;
 use async_trait::async_trait;
 use loco_rs::auth::jwt::UserClaims;
 use loco_rs::prelude::*;
-use sea_orm::{ColumnType, IdenStatic, TransactionTrait, Value};
+use sea_orm::sea_query::{Expr, ExprTrait, Func, LikeExpr};
+use sea_orm::{ColumnType, IdenStatic, QuerySelect, TransactionTrait, Value};
 
 use crate::error::{AdminError, AdminResult};
 use crate::resource::{
@@ -31,6 +32,20 @@ use crate::resource::{
 pub const DEFAULT_PER_PAGE: u64 = 25;
 /// Hard cap on page size, enforced server-side.
 pub const MAX_PER_PAGE: u64 = 100;
+
+/// Escape character declared in search `LIKE` expressions.
+const LIKE_ESCAPE: char = '\\';
+
+/// Rows fetched per keyset batch during CSV export.
+const EXPORT_BATCH: u64 = 500;
+
+/// Escape `LIKE` wildcards so user input matches literally.
+fn escape_like(value: &str) -> String {
+    value
+        .replace(LIKE_ESCAPE, "\\\\")
+        .replace('%', "\\%")
+        .replace('_', "\\_")
+}
 
 /// A resource backed by one SeaORM entity.
 pub struct SeaOrmResource<E>
@@ -314,11 +329,17 @@ where
         let mut select = E::find();
 
         // Search: substring match over the explicitly declared columns.
+        // LOWER() on both sides keeps it case-insensitive on PostgreSQL (and
+        // is harmless on SQLite/MySQL, whose LIKE is already insensitive) and
+        // the wildcards in the user's text are escaped so they match literally.
         let search = query.search.trim();
         if !search.is_empty() && !self.search_columns.is_empty() {
+            let pattern = format!("%{}%", escape_like(&search.to_lowercase()));
             let mut condition = sea_orm::Condition::any();
             for column in &self.search_columns {
-                condition = condition.add(column.contains(search));
+                let lowered = Expr::expr(Func::lower(Expr::col(column.as_column_ref())));
+                condition =
+                    condition.add(lowered.like(LikeExpr::new(pattern.clone()).escape(LIKE_ESCAPE)));
             }
             select = select.filter(condition);
         }
@@ -341,15 +362,17 @@ where
         let select = select.order_by_asc(self.primary_key);
 
         let paginator = select.paginate(db, per_page);
-        let total = paginator.num_items().await.map_err(db_error)?;
-        let total_pages = paginator.num_pages().await.map_err(db_error)?;
-        let page = query.page.clamp(1, total_pages.max(1));
+        // One query for both numbers instead of COUNT + COUNT-for-pages.
+        let counts = paginator.num_items_and_pages().await.map_err(db_error)?;
+        let total = counts.number_of_items;
+        let total_pages = counts.number_of_pages;
+        let page = query.page.clamp(1, Ord::max(total_pages, 1));
         let models = paginator.fetch_page(page - 1).await.map_err(db_error)?;
 
         Ok(RecordPage {
             records: models.iter().map(|m| self.record_view(m)).collect(),
             page,
-            total_pages: total_pages.max(1),
+            total_pages: Ord::max(total_pages, 1),
             total,
         })
     }
@@ -443,6 +466,39 @@ where
         }
         txn.commit().await.map_err(db_error)?;
         Ok(())
+    }
+
+    async fn export_rows(
+        &self,
+        db: &DatabaseConnection,
+        limit: u64,
+    ) -> AdminResult<Vec<RecordView>> {
+        // Keyset batches on the primary key: no COUNT and no OFFSET, so the
+        // cost stays flat over the table instead of growing per page.
+        let mut rows = Vec::new();
+        let mut after: Option<Value> = None;
+        while (rows.len() as u64) < limit {
+            let take = Ord::min(limit - rows.len() as u64, EXPORT_BATCH);
+            let mut select = E::find();
+            if let Some(after) = &after {
+                select = select.filter(self.primary_key.gt(after.clone()));
+            }
+            let models = select
+                .order_by_asc(self.primary_key)
+                .limit(take)
+                .all(db)
+                .await
+                .map_err(db_error)?;
+            let fetched = models.len() as u64;
+            if let Some(last) = models.last() {
+                after = Some(last.get(self.primary_key));
+            }
+            rows.extend(models.iter().map(|model| self.record_view(model)));
+            if fetched < take {
+                break;
+            }
+        }
+        Ok(rows)
     }
 
     fn relations(&self) -> Vec<RelationConfigView> {
@@ -1239,6 +1295,14 @@ mod tests {
         assert_eq!(value_display(&parsed), "2026-12-19");
         assert!(value_from_input(&ColumnType::Date, "19/12/2026").is_err());
         assert!(value_from_input(&ColumnType::Date, "not-a-date").is_err());
+    }
+
+    #[test]
+    fn like_wildcards_are_escaped() {
+        assert_eq!(escape_like("100%"), "100\\%");
+        assert_eq!(escape_like("a_b"), "a\\_b");
+        assert_eq!(escape_like("a\\b"), "a\\\\b");
+        assert_eq!(escape_like("plain"), "plain");
     }
 
     #[test]

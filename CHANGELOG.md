@@ -16,6 +16,13 @@ and the project adheres to [Semantic Versioning](https://semver.org/).
   fails validation or the database write are removed again, and the files of
   replaced, cleared or deleted records are removed only after the database
   write succeeded.
+- Resource lists compute the item and page counts with one query instead of
+  two.
+- CSV export seeks through the table in keyset batches on the primary key:
+  no COUNT per page and no growing OFFSET, while keeping the row cap and the
+  same column formatting.
+- Search is case-insensitive on every supported database and `%`/`_` in the
+  query are escaped so they match literally.
 
 ### Security
 
