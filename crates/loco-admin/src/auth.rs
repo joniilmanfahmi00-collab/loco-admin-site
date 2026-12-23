@@ -64,10 +64,19 @@ impl FromRequestParts<AppContext> for PanelAuth {
         parts: &mut Parts,
         state: &AppContext,
     ) -> Result<Self, Self::Rejection> {
-        match JwtExtractor::from_request_parts(parts, state).await {
-            Ok(jwt) => Ok(Self { claims: jwt.claims }),
-            Err(_) => Err(anonymous_rejection(parts)),
+        let jwt = match JwtExtractor::from_request_parts(parts, state).await {
+            Ok(jwt) => jwt,
+            Err(_) => return Err(anonymous_rejection(parts)),
+        };
+        if let Some(limiter) = parts
+            .extensions
+            .get::<std::sync::Arc<crate::rate_limit::RateLimiter>>()
+        {
+            if let Err(retry_after) = limiter.check(&jwt.claims.pid) {
+                return Err(crate::rate_limit::rate_limited_response(retry_after));
+            }
         }
+        Ok(Self { claims: jwt.claims })
     }
 }
 
