@@ -28,7 +28,7 @@ pub mod views;
 pub mod widget;
 
 pub use audit::{Audit, AuditAction, AuditEvent, AuditOutcome, NoopAudit};
-pub use auth::{AdminAuthenticator, DEFAULT_COOKIE_NAME};
+pub use auth::{AdminAuthenticator, AllowAllPanelAccess, PanelAccess, DEFAULT_COOKIE_NAME};
 pub use context::PanelContext;
 pub use error::{AdminError, AdminResult};
 pub use gen::{

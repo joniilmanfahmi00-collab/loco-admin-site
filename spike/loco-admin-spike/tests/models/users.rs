@@ -367,3 +367,40 @@ async fn magic_link() {
         "Magic link expiration exceeds expected maximum expiration time"
     );
 }
+
+#[tokio::test]
+#[serial]
+async fn test_last_admin_cannot_be_demoted_or_deleted() {
+    let boot = boot_test::<App>()
+        .await
+        .expect("Failed to boot test application");
+    let db = &boot.app_context.db;
+
+    // The only administrator in a fresh test database.
+    let admin = users::ActiveModel {
+        name: ActiveValue::set("Admin".to_string()),
+        email: ActiveValue::set("last-admin@example.com".to_string()),
+        password: ActiveValue::set("x".to_string()),
+        role: ActiveValue::set(Some("admin".to_string())),
+        ..Default::default()
+    }
+    .insert(db)
+    .await
+    .expect("admin insert should succeed");
+
+    let mut demote: users::ActiveModel = admin.clone().into_active_model();
+    demote.role = ActiveValue::set(Some("member".to_string()));
+    let err = demote
+        .update(db)
+        .await
+        .expect_err("last admin must not be demoted");
+    assert!(err.to_string().contains("last administrator"), "got: {err}");
+
+    let err = admin
+        .clone()
+        .into_active_model()
+        .delete(db)
+        .await
+        .expect_err("last admin must not be deleted");
+    assert!(err.to_string().contains("last administrator"), "got: {err}");
+}

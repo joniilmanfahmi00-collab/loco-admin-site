@@ -44,6 +44,7 @@ pub fn panel() -> Panel {
     )
     .audit(DbAudit)
     .authenticator(UserAuthenticator)
+    .access(AdminRoleAccess)
     .widget(StatisticCard::<posts::Entity>::new("Posts"))
     .widget(StatisticCard::<users::Entity>::new("Users"))
     .widget(
@@ -342,6 +343,7 @@ pub fn staff_panel() -> Panel {
             .add_nav(NavItem::new("Dashboard", "/staff").icon("layout-dashboard"))
             .add_nav(NavItem::new("Reports", "/staff/reports").icon("bar-chart")),
     )
+    .access(AdminRoleAccess)
     .page(ReportsPage)
 }
 
@@ -483,6 +485,27 @@ fn users_resource() -> SeaOrmResource<users::Entity> {
                     .field(FormField::text(user_profiles::Column::Phone, "Phone")),
             ),
         )
+}
+
+/// Panel access: only users whose stored role is `admin`.
+///
+/// The role is read from the database on every request - never from JWT
+/// claims - so a role change (for example `user:create` in a terminal) takes
+/// effect on the principal's next request.
+pub struct AdminRoleAccess;
+
+#[async_trait]
+impl loco_admin::PanelAccess for AdminRoleAccess {
+    async fn can_access(
+        &self,
+        db: &DatabaseConnection,
+        principal: &loco_rs::auth::jwt::UserClaims,
+    ) -> bool {
+        users::Model::find_by_pid(db, &principal.pid)
+            .await
+            .map(|user| user.role.as_deref() == Some("admin"))
+            .unwrap_or(false)
+    }
 }
 
 /// Panel login backed by the application's users model.

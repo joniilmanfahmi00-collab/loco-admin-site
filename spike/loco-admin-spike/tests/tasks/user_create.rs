@@ -29,6 +29,12 @@ async fn test_can_run_user_create() {
 
     let user = users::Model::find_by_email(&boot.app_context.db, email).await;
     assert!(user.is_ok());
+    // Terminal-created accounts are administrators (stored in the database).
+    assert_eq!(
+        user.expect("user").role.as_deref(),
+        Some("admin"),
+        "user:create must store the admin role"
+    );
 }
 
 #[tokio::test]

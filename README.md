@@ -24,6 +24,20 @@ It takes inspiration from the developer experience of batteries-included admin f
 
 Forms, tables, actions, policies, navigation, notifications, and relation managers support these abstractions.
 
+## Panel access
+
+Authentication is not authorization: a valid host JWT alone does not open a panel. Every panel route is gated by a host-supplied `PanelAccess` policy and **denies by default**:
+
+```rust
+Panel::new(config)
+    .access(AdminsOnly)          // your policy: may query the database
+    .authenticator(UserAuthenticator)
+```
+
+A policy receives the database connection and the principal's claims; look the principal up and return whether it may enter. `AllowAllPanelAccess` restores the old "any valid token" behaviour explicitly (not recommended for production). Resource and page policies still apply on top.
+
+Login throttling and brute-force protection of the login endpoint are the host application's (or reverse proxy's) responsibility - the panel's own rate limiter only covers authenticated panel requests.
+
 ## Design principles
 
 1. Loco-first, not framework-agnostic.
