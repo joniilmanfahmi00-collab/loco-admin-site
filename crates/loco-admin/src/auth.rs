@@ -208,6 +208,7 @@ pub fn login_routes(panel: Arc<PanelConfig>, authenticator: Arc<dyn AdminAuthent
     Routes::new()
         .prefix(&format!("{}/login", state.panel.path))
         .add("", get(login_form).post(login_submit))
+        .layer(axum::middleware::from_fn(crate::csrf::same_origin_guard))
         .layer(Extension(state))
 }
 
@@ -289,13 +290,12 @@ async fn login_submit(
         .generate_token(jwt_config.expiration, pid, serde_json::Map::new())
         .map_err(|err| AdminError::internal(err.to_string()))?;
 
-    let mut cookie = format!(
-        "{}={token}; Path=/; HttpOnly; SameSite=Lax",
-        cookie_name(&ctx.config)
+    let cookie = auth_cookie(
+        &cookie_name(&ctx.config),
+        &token,
+        state.panel.cookie_secure,
+        remember.then_some(jwt_config.expiration),
     );
-    if remember {
-        cookie.push_str(&format!("; Max-Age={}", jwt_config.expiration));
-    }
 
     let target = next
         .map(ToString::to_string)
@@ -313,13 +313,71 @@ pub async fn logout(
     State(ctx): State<AppContext>,
     Extension(panel): Extension<Arc<PanelConfig>>,
 ) -> Response {
-    let cookie = format!(
-        "{}=; Path=/; Max-Age=0; HttpOnly; SameSite=Lax",
-        cookie_name(&ctx.config)
-    );
+    let cookie = cleared_auth_cookie(&cookie_name(&ctx.config), panel.cookie_secure);
     let mut response = Redirect::to(&format!("{}/login", panel.path)).into_response();
     if let Ok(value) = HeaderValue::from_str(&cookie) {
         response.headers_mut().insert(header::SET_COOKIE, value);
     }
     response
+}
+
+/// `Set-Cookie` value for a successful panel login.
+///
+/// `Secure` is on unless the panel opted out for local HTTP development
+/// (`PanelConfig::without_secure_cookies`).
+fn auth_cookie(name: &str, token: &str, secure: bool, remember_seconds: Option<u64>) -> String {
+    let mut cookie = format!("{name}={token}; Path=/; HttpOnly; SameSite=Lax");
+    if secure {
+        cookie.push_str("; Secure");
+    }
+    if let Some(seconds) = remember_seconds {
+        cookie.push_str(&format!("; Max-Age={seconds}"));
+    }
+    cookie
+}
+
+/// `Set-Cookie` value that clears the panel auth cookie.
+fn cleared_auth_cookie(name: &str, secure: bool) -> String {
+    let mut cookie = format!("{name}=; Path=/; Max-Age=0; HttpOnly; SameSite=Lax");
+    if secure {
+        cookie.push_str("; Secure");
+    }
+    cookie
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{auth_cookie, cleared_auth_cookie};
+
+    #[test]
+    fn auth_cookie_is_secure_by_default() {
+        let cookie = auth_cookie("auth_token", "tok", true, None);
+        assert_eq!(
+            cookie,
+            "auth_token=tok; Path=/; HttpOnly; SameSite=Lax; Secure"
+        );
+    }
+
+    #[test]
+    fn auth_cookie_can_drop_secure_for_local_http() {
+        let cookie = auth_cookie("auth_token", "tok", false, None);
+        assert!(!cookie.contains("Secure"), "got: {cookie}");
+    }
+
+    #[test]
+    fn auth_cookie_adds_max_age_for_remembered_logins() {
+        let cookie = auth_cookie("auth_token", "tok", true, Some(3600));
+        assert!(cookie.contains("Max-Age=3600"), "got: {cookie}");
+        assert!(cookie.contains("Secure"), "got: {cookie}");
+    }
+
+    #[test]
+    fn cleared_cookie_expires_and_keeps_secure() {
+        let cookie = cleared_auth_cookie("auth_token", true);
+        assert!(cookie.contains("Max-Age=0"), "got: {cookie}");
+        assert!(cookie.contains("Secure"), "got: {cookie}");
+        assert!(cookie.starts_with("auth_token=;"), "got: {cookie}");
+        let insecure = cleared_auth_cookie("auth_token", false);
+        assert!(!insecure.contains("Secure"), "got: {insecure}");
+    }
 }

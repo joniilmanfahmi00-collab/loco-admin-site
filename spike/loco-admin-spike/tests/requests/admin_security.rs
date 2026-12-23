@@ -66,6 +66,61 @@ async fn xss_payload_is_escaped_in_admin_pages() {
 
 #[tokio::test]
 #[serial]
+async fn same_origin_browser_post_reaches_the_handler() {
+    request::<App, _, _>(|request, ctx| async move {
+        let logged_in = prepare_data::init_user_login(&request, &ctx).await;
+        let (header, value) = prepare_data::auth_header(&logged_in.token);
+
+        let res = request
+            .post("/admin/posts")
+            .add_header(header, value)
+            .add_header("sec-fetch-site", "same-origin")
+            .form(&serde_json::json!({ "title": "same-origin post" }))
+            .await;
+        assert_eq!(
+            res.status_code(),
+            303,
+            "a same-origin browser post must be accepted, got: {}",
+            res.text()
+        );
+    })
+    .await;
+}
+
+#[tokio::test]
+#[serial]
+async fn cross_site_htmx_post_and_logout_are_refused() {
+    request::<App, _, _>(|request, ctx| async move {
+        let logged_in = prepare_data::init_user_login(&request, &ctx).await;
+        let (header, value) = prepare_data::auth_header(&logged_in.token);
+
+        // HTMX is no exception: a cross-site fragment request must not mutate.
+        let res = request
+            .post("/admin/posts")
+            .add_header(header, value)
+            .add_header("hx-request", "true")
+            .add_header("sec-fetch-site", "cross-site")
+            .form(&serde_json::json!({ "title": "htmx csrf" }))
+            .await;
+        assert_eq!(res.status_code(), 403, "got: {}", res.text());
+
+        // Logout is state-changing too: a cross-site post must not clear the
+        // session cookie.
+        let res = request
+            .post("/admin/logout")
+            .add_header("sec-fetch-site", "cross-site")
+            .await;
+        assert_eq!(res.status_code(), 403);
+        assert!(
+            res.headers().get("set-cookie").is_none(),
+            "cross-site logout must not touch the cookie"
+        );
+    })
+    .await;
+}
+
+#[tokio::test]
+#[serial]
 async fn forged_record_identifiers_are_rejected() {
     request::<App, _, _>(|request, ctx| async move {
         let logged_in = prepare_data::init_user_login(&request, &ctx).await;

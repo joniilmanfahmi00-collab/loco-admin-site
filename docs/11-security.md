@@ -28,7 +28,7 @@ Integrate with the host Loco application's authentication/session model. Do not 
 Enforce panel, resource, operation, record, and bulk-action permissions on the server.
 
 ### CSRF
-For cookie-authenticated state-changing requests, use the host application's supported CSRF mechanism or a documented compatible strategy. HTMX does not remove CSRF risk.
+For cookie-authenticated state-changing requests, use the host application's supported CSRF mechanism or a documented compatible strategy. HTMX does not remove CSRF risk. The panel itself applies a same-origin guard (`Sec-Fetch-Site`, then `Origin` vs `Host`) to every state-changing route - dashboard, resources, pages, login and logout - independent of the host's middleware; auth cookies are `Secure` by default. See ADR 0031.
 
 ### Output encoding
 Escape untrusted text by default. Any deliberate raw HTML API must be explicit, narrowly scoped, and documented as unsafe.

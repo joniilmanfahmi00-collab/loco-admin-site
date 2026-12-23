@@ -36,6 +36,8 @@ Panel::new(config)
 
 A policy receives the database connection and the principal's claims; look the principal up and return whether it may enter. `AllowAllPanelAccess` restores the old "any valid token" behaviour explicitly (not recommended for production). Resource and page policies still apply on top.
 
+The auth cookies are `HttpOnly`, `SameSite=Lax` and `Secure` by default. `PanelConfig::without_secure_cookies()` drops `Secure` for local development over plain HTTP; never use it in production. Every state-changing panel request (including HTMX fragments, login and logout) is also checked for a same origin: `Sec-Fetch-Site` must be `same-origin`/`none` when sent, otherwise `Origin` must match `Host`. Requests with neither header (curl, server-to-server) are not browser-driven and pass.
+
 Login throttling and brute-force protection of the login endpoint are the host application's (or reverse proxy's) responsibility - the panel's own rate limiter only covers authenticated panel requests.
 
 ## Design principles
