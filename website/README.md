@@ -18,6 +18,8 @@ Run these from `website/`:
 | `pnpm dev` | Start the local dev server at `http://localhost:4321` |
 | `pnpm build` | Build the production site to `dist/` |
 | `pnpm preview` | Serve the built site locally |
+| `pnpm preview:worker` | Build and preview the Cloudflare Worker's static assets with Wrangler |
+| `pnpm deploy` | Build and deploy the `dist/` assets with Wrangler |
 | `pnpm covers` | Regenerate the twelve SVG blog cover illustrations from `scripts/generate-blog-covers.mjs` |
 | `pnpm check` | Run `astro check` over the Astro files |
 | `pnpm check:links` | Check internal links and heading fragments in `dist/`; run after `pnpm build` |
@@ -40,6 +42,8 @@ The `dist/`, `.astro/` and `node_modules/` directories are generated and ignored
 | `src/styles/tokens.css` | Shared palette and typography tokens for the landing page and docs |
 | `src/styles/global.css`, `src/styles/custom.css` | Shared Tailwind styles (including the Typography plugin blog prose) and Starlight theme overrides |
 | `astro.config.mjs` | Starlight configuration, sidebar and external links |
+| `wrangler.jsonc` | Cloudflare Workers Static Assets configuration: deploy `./dist` and serve `404.html` |
+| `pnpm-workspace.yaml` | Allows the `esbuild` and `workerd` install scripts required by Wrangler |
 | `public/` | Favicon, the bundled IBM Plex Sans font, and blog covers under `public/blog/covers/` |
 | `scripts/check-links.mjs`, `scripts/generate-blog-covers.mjs` | Internal-link checker and blog cover generator |
 
@@ -83,3 +87,20 @@ kind: blog # blog | news — news posts also emit NewsArticle JSON-LD
 Each article wraps its title, metadata and body in `data-pagefind-body` with a `content:blog` filter; the category is a `data-pagefind-filter="category"` value. This keeps the custom blog search on `/blog/` to blog posts (docs use their own Starlight search) while still letting Starlight's search modal find blog articles. Pagefind search is client-side and only works after a production build: run `pnpm build && pnpm preview`, not `pnpm dev`, when testing it.
 
 JSON-LD is emitted from `src/lib/seo.ts`: the blog index carries `Blog` + `BreadcrumbList`; category and paginated archives carry `CollectionPage` + `BreadcrumbList`; every article carries `BlogPosting` + `BreadcrumbList`, and `kind: news` articles also carry `NewsArticle`. Set `SITE_URL` at build time so every `@id`, URL and image in those blocks is absolute.
+
+## Deploying to Cloudflare Workers
+
+The site is fully pre-rendered, so it deploys as Workers Static Assets without an Astro adapter. `wrangler.jsonc` names the Worker `loco-admin-site`, points `assets.directory` at `./dist`, and uses `404-page` for missing routes.
+
+Set these project values in Cloudflare Workers Builds:
+
+| Setting | Value |
+| --- | --- |
+| Root directory | `website` |
+| Build command | `pnpm run build` (or keep `pnpm exec astro build`) |
+| Deploy command | `npx wrangler deploy` |
+| Build environment variable | `SITE_URL=https://your-production-domain` |
+
+Wrangler is pinned in `devDependencies` so the deploy does not rely on an unpinned `npx` download. Do not remove the `packages` field from `pnpm-workspace.yaml`: Wrangler's automatic setup can create an approvals-only file, which pnpm 9.10 rejects with `packages field missing or empty`. Keeping the valid workspace file and `wrangler.jsonc` prevents that auto-setup path. `assets.not_found_handling: "404-page"` maps missing URLs to Astro's generated `404.html`.
+
+`SITE_URL` is optional for the build but recommended for production: it makes canonical, Open Graph, JSON-LD and sitemap URLs absolute and enables `@astrojs/sitemap`. Local dry run: `pnpm exec wrangler deploy --dry-run` (requires a prior `pnpm build`).

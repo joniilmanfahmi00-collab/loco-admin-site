@@ -8,6 +8,8 @@
     "start": "astro dev",
     "build": "astro build",
     "preview": "astro preview",
+    "preview:worker": "pnpm run build && wrangler dev",
+    "deploy": "pnpm run build && wrangler deploy",
     "covers": "node scripts/generate-blog-covers.mjs",
     "check": "astro check",
     "check:links": "node scripts/check-links.mjs",
@@ -26,6 +28,7 @@
     "rolldown": "^1.5.1",
     "tailwindcss": "^4.3.5",
     "typescript": "^6.0.3",
-    "vite": "^8.4.5"
+    "vite": "^8.4.5",
+    "wrangler": "4.177.0"
   }
 }
