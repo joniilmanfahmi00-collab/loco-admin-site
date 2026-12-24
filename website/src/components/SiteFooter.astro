@@ -1,0 +1,90 @@
+---
+import logo from '../assets/brand/logo.webp';
+import Icon from './Icon.astro';
+
+type FooterLink = { label: string; href: string; external?: boolean };
+
+const groups: { title: string; links: FooterLink[] }[] = [
+	{
+		title: 'Documentation',
+		links: [
+			{ label: 'Introduction', href: '/getting-started/introduction/' },
+			{ label: 'Installation', href: '/getting-started/installation/' },
+			{ label: 'Quickstart', href: '/getting-started/quickstart/' },
+			{ label: 'Core concepts', href: '/getting-started/concepts/' },
+		],
+	},
+	{
+		title: 'Guides',
+		links: [
+			{ label: 'Resources', href: '/guides/resources/' },
+			{ label: 'Forms & fields', href: '/guides/forms-and-fields/' },
+			{ label: 'Relations', href: '/guides/relations/' },
+			{ label: 'Pages & widgets', href: '/guides/pages-and-widgets/' },
+			{ label: 'Theming', href: '/guides/theming/' },
+		],
+	},
+	{
+		title: 'Project',
+		links: [
+			{ label: 'Blog', href: '/blog/' },
+			{ label: 'GitHub', href: 'https://github.com/loco-admin/loco-admin', external: true },
+			{ label: 'crates.io', href: 'https://crates.io/crates/loco-admin', external: true },
+			{ label: 'API reference', href: 'https://docs.rs/loco-admin', external: true },
+			{ label: 'Changelog', href: 'https://github.com/loco-admin/loco-admin/blob/main/CHANGELOG.md', external: true },
+			{ label: 'Roadmap', href: 'https://github.com/loco-admin/loco-admin/blob/main/docs/14-roadmap.md', external: true },
+		],
+	},
+];
+---
+
+<footer class="border-t border-line">
+	<div class="site-frame px-5 py-12 sm:px-10 sm:py-14">
+		<div class="grid gap-10 md:grid-cols-2 lg:grid-cols-[1.35fr_1fr_1fr_1fr]">
+			<div class="max-w-xs">
+				<a href="/" class="inline-flex items-center gap-2.5 rounded-control" aria-label="Loco Admin home">
+					<img src={logo.src} width="32" height="32" alt="" class="h-8 w-8 rounded-[9px] ring-1 ring-black/5 dark:ring-white/10" />
+					<span class="text-[17px] font-semibold tracking-[-0.02em] text-ink">Loco Admin</span>
+				</a>
+				<p class="mt-4 text-sm leading-6 text-muted">
+					A batteries-included administration framework for Loco.rs applications. Built in Rust with
+					SeaORM, Tera, HTMX, Alpine.js and Tailwind CSS.
+				</p>
+				<p class="mt-5 font-mono text-[11px] uppercase tracking-[0.16em] text-muted">
+					MIT licensed · v0.2.0
+				</p>
+			</div>
+
+			{
+				groups.map((group) => (
+					<div>
+						<h2 class="font-mono text-[11px] font-medium uppercase tracking-[0.18em] text-muted">
+							{group.title}
+						</h2>
+						<ul class="mt-4 space-y-2.5">
+							{group.links.map((link) => (
+								<li>
+									<a
+										href={link.href}
+										class="group inline-flex items-center gap-1.5 rounded-sm text-sm text-ink/80 transition-colors hover:text-link"
+										{...(link.external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
+									>
+										{link.label}
+										{link.external && (
+											<Icon name="arrow-up-right" class="h-3.5 w-3.5 text-muted transition-transform duration-150 group-hover:-translate-y-0.5 group-hover:translate-x-0.5 motion-reduce:transition-none" />
+										)}
+									</a>
+								</li>
+							))}
+						</ul>
+					</div>
+				))
+			}
+		</div>
+
+		<div class="mt-12 flex flex-col gap-2 border-t border-line pt-6 text-xs leading-5 text-muted sm:flex-row sm:items-center sm:justify-between">
+			<p>© 2026 Loco Admin contributors. MIT licensed.</p>
+			<p>Docs built with Astro &amp; Starlight · styled with Tailwind CSS · bundled by Vite + Rolldown.</p>
+		</div>
+	</div>
+</footer>

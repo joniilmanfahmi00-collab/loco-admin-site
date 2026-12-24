@@ -1,0 +1,15 @@
+---
+import BlogArchive from '../../components/blog/BlogArchive.astro';
+import { getAllPosts, getPageSlice, getTotalPages } from '../../lib/blog';
+
+const allPosts = await getAllPosts();
+const totalPages = getTotalPages(allPosts.length);
+const posts = getPageSlice(allPosts, 1);
+---
+
+<BlogArchive
+	posts={posts}
+	allPosts={allPosts}
+	currentPage={1}
+	totalPages={totalPages}
+/>

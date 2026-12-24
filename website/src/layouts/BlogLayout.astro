@@ -1,0 +1,139 @@
+---
+import '../styles/global.css';
+import SiteHeader from '../components/SiteHeader.astro';
+import SiteFooter from '../components/SiteFooter.astro';
+import { absoluteUrl, serializeJsonLd, type JsonLd } from '../lib/seo';
+
+interface Props {
+	title: string;
+	description: string;
+	canonicalPath: string;
+	image?: string;
+	imageAlt?: string;
+	type?: 'website' | 'article';
+	publishedAt?: Date;
+	updatedAt?: Date;
+	author?: string;
+	section?: string;
+	schemas?: JsonLd[];
+}
+
+const {
+	title,
+	description,
+	canonicalPath,
+	image,
+	imageAlt,
+	type = 'website',
+	publishedAt,
+	updatedAt,
+	author,
+	section,
+	schemas = [],
+} = Astro.props;
+
+const canonical = absoluteUrl(canonicalPath, Astro.site);
+const imageUrl = image ? absoluteUrl(image, Astro.site) : undefined;
+---
+
+<!doctype html>
+<html lang="en" data-theme="dark">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<title>{title}</title>
+		<meta name="description" content={description} />
+		<link rel="canonical" href={canonical} />
+		{author && <meta name="author" content={author} />}
+		<meta property="og:type" content={type} />
+		<meta property="og:site_name" content="Loco Admin" />
+		<meta property="og:title" content={title} />
+		<meta property="og:description" content={description} />
+		<meta property="og:url" content={canonical} />
+		{imageUrl && <meta property="og:image" content={imageUrl} />}
+		{imageAlt && <meta property="og:image:alt" content={imageAlt} />}
+		{type === 'article' && publishedAt && (
+			<meta property="article:published_time" content={publishedAt.toISOString()} />
+		)}
+		{type === 'article' && updatedAt && (
+			<meta property="article:modified_time" content={updatedAt.toISOString()} />
+		)}
+		{type === 'article' && author && <meta property="article:author" content={author} />}
+		{type === 'article' && section && <meta property="article:section" content={section} />}
+		<meta name="twitter:card" content={imageUrl ? 'summary_large_image' : 'summary'} />
+		<meta name="twitter:title" content={title} />
+		<meta name="twitter:description" content={description} />
+		{imageUrl && <meta name="twitter:image" content={imageUrl} />}
+		<meta name="theme-color" content="#167A5B" />
+		<meta name="generator" content={Astro.generator} />
+		<link rel="icon" type="image/png" href="/favicon.png" />
+		<link
+			rel="preload"
+			href="/fonts/ibm-plex-sans.woff2"
+			as="font"
+			type="font/woff2"
+			crossorigin="anonymous"
+		/>
+		{schemas.map((schema) => (
+			<script type="application/ld+json" set:html={serializeJsonLd(schema)} />
+		))}
+		<slot name="head" />
+		<script is:inline>
+			(function () {
+				try {
+					var stored = localStorage.getItem('loco-site-theme');
+					var theme =
+						stored === 'light' || stored === 'dark'
+							? stored
+							: window.matchMedia('(prefers-color-scheme: dark)').matches
+								? 'dark'
+								: 'light';
+					document.documentElement.dataset.theme = theme;
+				} catch (error) {
+					document.documentElement.dataset.theme = 'dark';
+				}
+			})();
+		</script>
+	</head>
+	<body class="min-h-screen overflow-x-clip bg-bg font-sans text-ink antialiased">
+		<a
+			href="#main-content"
+			class="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[100] focus:rounded-control focus:bg-primary focus:px-4 focus:py-2 focus:text-sm focus:font-medium focus:text-primary-ink"
+		>
+			Skip to content
+		</a>
+		<SiteHeader />
+		<slot />
+		<SiteFooter />
+		<script is:inline>
+			(function () {
+				var root = document.documentElement;
+				var toggles = document.querySelectorAll('[data-theme-toggle]');
+
+				function syncToggles() {
+					var isDark = root.dataset.theme === 'dark';
+					var label = isDark ? 'Switch to light theme' : 'Switch to dark theme';
+					toggles.forEach(function (button) {
+						button.setAttribute('aria-label', label);
+						button.setAttribute('title', label);
+					});
+				}
+
+				toggles.forEach(function (button) {
+					button.addEventListener('click', function () {
+						var next = root.dataset.theme === 'dark' ? 'light' : 'dark';
+						root.dataset.theme = next;
+						try {
+							localStorage.setItem('loco-site-theme', next);
+						} catch (error) {
+							/* Theme still applies for this page view. */
+						}
+						syncToggles();
+					});
+				});
+
+				syncToggles();
+			})();
+		</script>
+	</body>
+</html>

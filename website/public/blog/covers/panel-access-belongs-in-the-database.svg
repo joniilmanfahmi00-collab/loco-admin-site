@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 630" role="img" aria-label="Panel access belongs in the database, not the JWT">
+  <title>Panel access belongs in the database, not the JWT</title>
+  <defs>
+    <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
+      <path d="M40 0H0V40" fill="none" stroke="#1b2f24" stroke-width="1"/>
+    </pattern>
+    <radialGradient id="glow" cx="79%" cy="28%" r="70%">
+      <stop offset="0" stop-color="#167a5b" stop-opacity=".56"/>
+      <stop offset=".62" stop-color="#167a5b" stop-opacity=".08"/>
+      <stop offset="1" stop-color="#167a5b" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="warm" cx="14%" cy="92%" r="52%">
+      <stop offset="0" stop-color="#d7f36a" stop-opacity=".14"/>
+      <stop offset="1" stop-color="#d7f36a" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="1200" height="630" fill="#0b1510"/>
+  <rect width="1200" height="630" fill="url(#glow)"/>
+  <rect width="1200" height="630" fill="url(#warm)"/>
+  <rect width="1200" height="630" fill="url(#grid)" opacity=".55"/>
+  <g opacity=".72">
+    <path d="M-20 574 C310 522 702 632 1220 552" fill="none" stroke="#1f3a2c" stroke-width="2"/>
+    <path d="M-20 590 C310 538 702 648 1220 568" fill="none" stroke="#1f3a2c" stroke-width="2"/>
+    <path d="M58 562 l-7 26 M128 550 l-7 26 M198 540 l-7 26 M268 533 l-7 26 M338 531 l-7 26 M408 533 l-7 26 M478 543 l-7 26 M548 557 l-7 26 M618 576 l-7 26 M688 594 l-7 26 M758 608 l-7 26 M828 615 l-7 26 M898 615 l-7 26 M968 608 l-7 26 M1038 593 l-7 26 M1108 578 l-7 26" stroke="#1f3a2c" stroke-width="2"/>
+  </g>
+  <text x="797" y="470" font-family="ui-sans-serif, system-ui, 'Segoe UI', sans-serif" font-size="310" font-weight="700" letter-spacing="-.06em" fill="#12261d">09</text>
+  
+    <circle cx="934" cy="337" r="170" fill="none" stroke="#1d392c" stroke-width="2" stroke-dasharray="4 13"/>
+    <circle cx="934" cy="337" r="212" fill="none" stroke="#173025" stroke-width="1"/>
+    <path d="M934 182 L1070 234 V352 C1070 429 1010 486 934 511 C858 486 798 429 798 352 V234 Z" fill="#10231a" stroke="#6fd3b0" stroke-width="5" stroke-linejoin="round"/>
+    <path d="M934 252 L1025 288 V356 C1025 405 986 448 934 469 C882 448 843 405 843 356 V288 Z" fill="none" stroke="#2f5f4b" stroke-width="2"/>
+    <path d="M884 342 L926 384 L991 303" fill="none" stroke="#d7f36a" stroke-width="17" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle cx="1109" cy="232" r="9" fill="#d7f36a"/>
+    <circle cx="754" cy="447" r="5" fill="#6fd3b0"/>
+  <g transform="translate(68 58)">
+    <rect width="46" height="46" rx="13" fill="#167a5b"/>
+    <rect x="12" y="11" width="22" height="17" rx="5" fill="#eaf3ec"/>
+    <rect x="16" y="15" width="8" height="5" rx="1.5" fill="#167a5b"/>
+    <circle cx="17" cy="30" r="3.5" fill="#d7f36a"/>
+    <circle cx="29" cy="30" r="3.5" fill="#d7f36a"/>
+    <text x="63" y="21" font-family="'IBM Plex Sans', ui-sans-serif, system-ui, 'Segoe UI', sans-serif" font-size="20" font-weight="700" letter-spacing=".01em" fill="#eaf3ec">Loco Admin</text>
+    <text x="63" y="41" font-family="ui-monospace, SFMono-Regular, Consolas, monospace" font-size="11" letter-spacing=".2em" fill="#93a99b">FIELD NOTES</text>
+  </g>
+  <text x="1132" y="92" text-anchor="end" font-family="ui-monospace, SFMono-Regular, Consolas, monospace" font-size="13" letter-spacing=".14em" fill="#93a99b">NO. 09 / 12</text>
+  <g transform="translate(70 520)">
+    <rect width="126" height="38" rx="19" fill="#10231a" stroke="#2b4d3b" stroke-width="1.5"/>
+    <text x="20" y="25" font-family="ui-monospace, SFMono-Regular, Consolas, monospace" font-size="14" letter-spacing=".14em" fill="#d7f36a">SECURITY</text>
+  </g>
+  <text x="1132" y="548" text-anchor="end" font-family="ui-monospace, SFMono-Regular, Consolas, monospace" font-size="13" letter-spacing=".16em" fill="#6f8878">LOCOADMIN / JOURNAL</text>
+  <rect x="68" y="480" width="36" height="4" rx="2" fill="#d7f36a"/>
+</svg>

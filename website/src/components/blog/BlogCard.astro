@@ -1,0 +1,76 @@
+---
+import Icon from '../Icon.astro';
+import {
+	formatDate,
+	getCategoryForPost,
+	getCategoryPath,
+	getPostPath,
+	getReadingTime,
+	type BlogPost,
+} from '../../lib/blog';
+
+interface Props {
+	post: BlogPost;
+	headingLevel?: 'h2' | 'h3';
+}
+
+const { post, headingLevel = 'h2' } = Astro.props;
+const Heading = headingLevel;
+const category = getCategoryForPost(post);
+const categoryHref = getCategoryPath(category.slug);
+const readingTime = getReadingTime(post);
+const postHref = getPostPath(post);
+const published = formatDate(post.data.publishedAt);
+---
+
+<article
+	class="group flex h-full flex-col overflow-hidden rounded-card border border-line bg-surface transition-[border-color,box-shadow] duration-200 hover:border-line-strong hover:shadow-[var(--site-shadow)] motion-reduce:transition-none"
+>
+	<div class="aspect-[1200/630] overflow-hidden border-b border-line bg-surface-2">
+		<img
+			src={post.data.image}
+			alt={post.data.imageAlt}
+			width="1200"
+			height="630"
+			loading="lazy"
+			decoding="async"
+			class="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.025] motion-reduce:transition-none motion-reduce:group-hover:scale-100"
+		/>
+	</div>
+	<div class="flex flex-1 flex-col p-5 sm:p-6">
+		<div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
+			<a
+				href={categoryHref}
+				class="inline-flex rounded-full border border-primary/20 bg-primary-soft px-2.5 py-1 font-mono text-[10px] font-medium uppercase tracking-[0.12em] text-link transition-colors hover:border-primary/40 focus-visible:outline-2 focus-visible:outline-offset-2"
+			>
+				{category.label}
+			</a>
+			<span
+				class="inline-flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-[0.12em] text-muted"
+			>
+				<Icon name="clock" class="h-3.5 w-3.5" />
+				{readingTime} min read
+			</span>
+		</div>
+
+		<Heading
+			class="mt-4 text-pretty text-[1.15rem] font-semibold leading-snug tracking-[-0.02em] text-ink sm:text-[1.25rem]"
+		>
+			<a
+				href={postHref}
+				class="rounded-sm decoration-link/40 underline-offset-4 transition-colors hover:text-link hover:underline focus-visible:outline-2 focus-visible:outline-offset-2"
+			>
+				{post.data.title}
+			</a>
+		</Heading>
+
+		<p class="mt-2.5 text-sm leading-6 text-muted">{post.data.description}</p>
+
+		<div
+			class="mt-auto flex items-center gap-2 pt-5 font-mono text-[10px] uppercase tracking-[0.14em] text-muted"
+		>
+			<Icon name="calendar" class="h-3.5 w-3.5" />
+			<time datetime={post.data.publishedAt.toISOString()}>{published}</time>
+		</div>
+	</div>
+</article>

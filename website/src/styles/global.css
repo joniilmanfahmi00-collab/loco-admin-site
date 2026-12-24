@@ -1,0 +1,483 @@
+@import 'tailwindcss';
+@import './tokens.css';
+@plugin '@tailwindcss/typography';
+
+@custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
+
+@source '../components';
+@source '../layouts';
+@source '../pages';
+
+@theme inline {
+	--font-sans: var(--site-font-sans);
+	--font-mono: var(--site-font-mono);
+
+	--color-bg: var(--site-bg);
+	--color-elevated: var(--site-bg-elevated);
+	--color-surface: var(--site-surface);
+	--color-surface-2: var(--site-surface-2);
+	--color-surface-3: var(--site-surface-3);
+	--color-ink: var(--site-text);
+	--color-muted: var(--site-text-muted);
+	--color-line: var(--site-border);
+	--color-line-strong: var(--site-border-strong);
+
+	--color-primary: var(--site-primary);
+	--color-primary-hover: var(--site-primary-hover);
+	--color-primary-active: var(--site-primary-active);
+	--color-primary-soft: var(--site-primary-soft);
+	--color-primary-ink: var(--site-primary-ink);
+	--color-accent: var(--site-accent);
+	--color-accent-ink: var(--site-accent-ink);
+	--color-highlight: var(--site-highlight);
+	--color-link: var(--site-link);
+
+	--color-success: var(--site-success);
+	--color-warning: var(--site-warning);
+	--color-danger: var(--site-danger);
+	--color-info: var(--site-info);
+
+	--color-code-bg: var(--site-code-bg);
+	--color-code-surface: var(--site-code-surface);
+	--color-code-border: var(--site-code-border);
+	--color-code-text: var(--site-code-text);
+	--color-code-muted: var(--site-code-muted);
+
+	--radius-control: var(--site-radius-sm);
+	--radius-card: var(--site-radius);
+}
+
+/* ---- Blog article typography ------------------------------------------- */
+
+.blog-prose.prose {
+	--tw-prose-body: var(--site-text);
+	--tw-prose-headings: var(--site-text);
+	--tw-prose-lead: var(--site-text-muted);
+	--tw-prose-links: var(--site-link-strong);
+	--tw-prose-bold: var(--site-text);
+	--tw-prose-counters: var(--site-text-muted);
+	--tw-prose-bullets: var(--site-border-strong);
+	--tw-prose-hr: var(--site-border);
+	--tw-prose-quotes: var(--site-text);
+	--tw-prose-quote-borders: var(--site-primary);
+	--tw-prose-captions: var(--site-text-muted);
+	--tw-prose-code: var(--site-text);
+	--tw-prose-pre-code: var(--site-code-text);
+	--tw-prose-pre-bg: var(--site-code-bg);
+	--tw-prose-th-borders: var(--site-border-strong);
+	--tw-prose-td-borders: var(--site-border);
+}
+
+.blog-prose.prose :where(h2, h3, h4) {
+	scroll-margin-top: 6rem;
+}
+
+.blog-prose.prose :where(a) {
+	text-underline-offset: 0.2em;
+	text-decoration-thickness: 0.08em;
+	text-decoration-color: color-mix(in srgb, var(--site-link) 42%, transparent);
+}
+
+.blog-prose.prose :where(a):hover {
+	text-decoration-color: var(--site-link);
+}
+
+.blog-prose.prose :where(:not(pre) > code) {
+	border-radius: 6px;
+	padding: 0.14em 0.36em;
+	background-color: var(--site-surface-2);
+	font-family: var(--site-font-mono);
+	font-size: 0.86em;
+	font-weight: 500;
+	color: var(--site-text);
+}
+
+.blog-prose.prose code::before,
+.blog-prose.prose code::after {
+	content: none;
+}
+
+.blog-prose.prose pre {
+	border: 1px solid var(--site-border);
+	border-radius: var(--site-radius);
+	background-color: var(--site-surface-2);
+	color: var(--site-text);
+	font-size: 0.82rem;
+	line-height: 1.75;
+}
+
+.blog-prose.prose pre code {
+	font-family: var(--site-font-mono);
+	font-weight: 400;
+}
+
+.blog-prose.prose blockquote {
+	font-style: normal;
+	border-inline-start-width: 2px;
+	quotes: none;
+}
+
+.blog-prose.prose blockquote p::before,
+.blog-prose.prose blockquote p::after {
+	content: none;
+}
+
+.blog-prose.prose table {
+	display: block;
+	overflow-x: auto;
+}
+
+.blog-search-excerpt mark {
+	border-radius: 3px;
+	background-color: color-mix(in srgb, var(--site-accent) 68%, transparent);
+	padding-inline: 0.12em;
+	color: var(--site-text);
+	font-weight: 600;
+}
+
+@layer base {
+	html {
+		scroll-behavior: smooth;
+		background-color: var(--site-bg);
+	}
+
+	body {
+		font-family: var(--site-font-sans);
+		-webkit-font-smoothing: antialiased;
+		text-rendering: optimizeLegibility;
+		/* The decorative seam ticks on .site-frame sit 4px outside the frame
+		   and would create a horizontal scrollbar on viewports up to 1180px. */
+		overflow-x: clip;
+	}
+
+	::selection {
+		background-color: var(--site-accent);
+		color: var(--site-accent-ink);
+	}
+
+	:focus-visible {
+		outline: 2px solid var(--site-focus);
+		outline-offset: 3px;
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		html {
+			scroll-behavior: auto;
+		}
+	}
+}
+
+@layer components {
+	/* Vite-style framed container: hairline rails and small seam ticks. */
+	.site-frame {
+		width: 100%;
+		max-width: 1180px;
+		margin-inline: auto;
+		border-inline: 1px solid var(--site-border);
+	}
+
+	.ticked {
+		position: relative;
+	}
+
+	.ticked::before,
+	.ticked::after {
+		content: '';
+		position: absolute;
+		top: -4px;
+		z-index: 2;
+		width: 7px;
+		height: 7px;
+		border: 1px solid var(--site-border);
+		border-radius: 1px;
+		background: var(--site-bg);
+		pointer-events: none;
+	}
+
+	.ticked::before {
+		left: -4px;
+	}
+
+	.ticked::after {
+		right: -4px;
+	}
+
+	/* Buttons */
+	.btn {
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		gap: 0.5rem;
+		border-radius: var(--radius-control);
+		padding: 0.625rem 1.1rem;
+		font-size: 0.9rem;
+		font-weight: 500;
+		line-height: 1.4;
+		white-space: nowrap;
+		transition:
+			background-color 160ms cubic-bezier(0.2, 0.8, 0.2, 1),
+			border-color 160ms cubic-bezier(0.2, 0.8, 0.2, 1),
+			color 160ms cubic-bezier(0.2, 0.8, 0.2, 1),
+			box-shadow 160ms cubic-bezier(0.2, 0.8, 0.2, 1),
+			transform 160ms cubic-bezier(0.2, 0.8, 0.2, 1);
+	}
+
+	.btn-sm {
+		padding: 0.45rem 0.85rem;
+		font-size: 0.8125rem;
+	}
+
+	.btn-primary {
+		position: relative;
+		color: var(--site-primary-ink);
+		background-color: var(--site-primary);
+		box-shadow:
+			inset 0 1px 0 rgba(255, 255, 255, 0.16),
+			0 0 0 1px color-mix(in srgb, var(--site-accent) 30%, transparent),
+			0 14px 34px -16px var(--site-primary);
+	}
+
+	.btn-primary:hover {
+		background-color: var(--site-primary-hover);
+		transform: translateY(-1px);
+		box-shadow:
+			inset 0 1px 0 rgba(255, 255, 255, 0.18),
+			0 0 0 1px color-mix(in srgb, var(--site-accent) 58%, transparent),
+			0 16px 38px -14px var(--site-primary);
+	}
+
+	.btn-primary:active {
+		background-color: var(--site-primary-active);
+		transform: translateY(0);
+	}
+
+	.btn-secondary {
+		color: var(--site-text);
+		background-color: color-mix(in srgb, var(--site-surface) 55%, transparent);
+		border: 1px solid var(--site-border);
+	}
+
+	.btn-secondary:hover {
+		background-color: var(--site-surface-2);
+		border-color: var(--site-border-strong);
+	}
+
+	.btn-invert {
+		color: var(--site-accent-ink);
+		background-color: var(--site-accent);
+	}
+
+	.btn-invert:hover {
+		background-color: color-mix(in srgb, var(--site-accent) 88%, white);
+		transform: translateY(-1px);
+	}
+
+	/* Hero and section backdrops */
+	.hero-backdrop {
+		background-image:
+			radial-gradient(54% 60% at 80% 28%, var(--site-glow-primary), transparent 72%),
+			radial-gradient(38% 46% at 14% 8%, var(--site-glow-accent), transparent 74%),
+			linear-gradient(to right, var(--site-grid-line) 1px, transparent 1px),
+			linear-gradient(to bottom, var(--site-grid-line) 1px, transparent 1px);
+		background-size:
+			auto,
+			auto,
+			56px 56px,
+			56px 56px;
+		background-position: center;
+		-webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 72%, transparent 100%);
+		mask-image: linear-gradient(to bottom, #000 0%, #000 72%, transparent 100%);
+	}
+
+	.stage-grid {
+		background-image:
+			radial-gradient(circle, var(--site-grid-line) 1px, transparent 1px),
+			radial-gradient(60% 65% at 50% 55%, var(--site-glow-primary), transparent 74%);
+		background-size:
+			22px 22px,
+			auto;
+		background-position: center;
+	}
+
+	.cta-surface {
+		position: relative;
+		overflow: hidden;
+		background-color: #0b1510;
+		background-image:
+			radial-gradient(50% 90% at 50% 0%, rgba(22, 122, 91, 0.55), transparent 70%),
+			radial-gradient(34% 70% at 86% 86%, rgba(215, 243, 106, 0.16), transparent 72%),
+			radial-gradient(30% 65% at 12% 78%, rgba(22, 122, 91, 0.35), transparent 70%);
+	}
+
+	.cta-surface::before {
+		content: '';
+		position: absolute;
+		inset: 0;
+		background-image:
+			linear-gradient(to right, rgba(234, 243, 236, 0.06) 1px, transparent 1px),
+			linear-gradient(to bottom, rgba(234, 243, 236, 0.06) 1px, transparent 1px);
+		background-size: 48px 48px;
+		-webkit-mask-image: radial-gradient(70% 90% at 50% 40%, #000, transparent 100%);
+		mask-image: radial-gradient(70% 90% at 50% 40%, #000, transparent 100%);
+		pointer-events: none;
+	}
+
+	/* Code window (dark in both themes) */
+	.code-window {
+		position: relative;
+		overflow: hidden;
+		border: 1px solid var(--site-code-border);
+		border-radius: var(--radius-card);
+		background: var(--site-code-bg);
+		box-shadow:
+			0 0 0 1px rgba(215, 243, 106, 0.05),
+			0 36px 90px -38px rgba(0, 0, 0, 0.8);
+	}
+
+	.code-window::before {
+		content: '';
+		position: absolute;
+		inset: 0 0 auto;
+		height: 1px;
+		background: linear-gradient(90deg, transparent, rgba(215, 243, 106, 0.35), transparent);
+		pointer-events: none;
+	}
+
+	.code-window pre {
+		margin: 0;
+		padding: 1rem 1.25rem 1.3rem;
+		overflow-x: auto;
+		background-color: transparent !important;
+		color: var(--site-code-text);
+		font-family: var(--site-font-mono);
+		font-size: 0.78rem;
+		line-height: 1.72;
+		tab-size: 4;
+	}
+
+	.code-window pre code {
+		padding: 0;
+		border: 0;
+		background: transparent;
+		font: inherit;
+		color: inherit;
+	}
+
+	.code-window .line {
+		display: inline-block;
+		width: 100%;
+	}
+
+	/* Mini dashboard visuals */
+	.feature-bar {
+		transform-origin: center bottom;
+		animation: feature-bar 4.8s ease-in-out infinite alternate;
+	}
+
+	/* Isometric illustration */
+	.iso-float {
+		animation: iso-float 7s ease-in-out infinite;
+	}
+
+	.iso-chip {
+		animation: iso-chip 5.5s ease-in-out infinite;
+	}
+
+	.iso-chip-late {
+		animation-delay: -2.2s;
+	}
+
+	.iso-glow {
+		animation: iso-pulse 7s ease-in-out infinite;
+	}
+
+	.iso-bar {
+		transform-box: fill-box;
+		transform-origin: center bottom;
+		animation: iso-bar 4.2s ease-in-out infinite alternate;
+	}
+
+	/* Subtle grid drift in the hero backdrop. */
+	.glow-drift {
+		animation: glow-drift 14s ease-in-out infinite alternate;
+	}
+}
+
+@keyframes iso-float {
+	0%,
+	100% {
+		transform: translateY(0);
+	}
+	50% {
+		transform: translateY(-9px);
+	}
+}
+
+@keyframes iso-chip {
+	0%,
+	100% {
+		transform: translateY(0);
+	}
+	50% {
+		transform: translateY(-6px);
+	}
+}
+
+@keyframes iso-pulse {
+	0%,
+	100% {
+		opacity: 0.62;
+		transform: scale(0.97);
+	}
+	50% {
+		opacity: 0.95;
+		transform: scale(1.03);
+	}
+}
+
+@keyframes iso-bar {
+	from {
+		transform: scaleY(0.72);
+	}
+	to {
+		transform: scaleY(1);
+	}
+}
+
+@keyframes feature-bar {
+	from {
+		transform: scaleY(0.68);
+	}
+	to {
+		transform: scaleY(1);
+	}
+}
+
+@keyframes glow-drift {
+	from {
+		opacity: 0.75;
+		transform: translate3d(-1.5%, -1%, 0) scale(1);
+	}
+	to {
+		opacity: 1;
+		transform: translate3d(1.5%, 1%, 0) scale(1.04);
+	}
+}
+
+@media (max-width: 640px) {
+	.code-window pre {
+		font-size: 0.74rem;
+		padding: 0.9rem 1rem 1.1rem;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.iso-float,
+	.iso-chip,
+	.iso-glow,
+	.iso-bar,
+	.feature-bar,
+	.glow-drift {
+		animation: none !important;
+	}
+}

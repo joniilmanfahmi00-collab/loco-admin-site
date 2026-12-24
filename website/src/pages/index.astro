@@ -1,0 +1,700 @@
+---
+import { Code } from 'astro:components';
+import everforestDark from '@shikijs/themes/everforest-dark';
+import Icon from '../components/Icon.astro';
+import IsometricPanel from '../components/IsometricPanel.astro';
+import SiteFooter from '../components/SiteFooter.astro';
+import SiteHeader from '../components/SiteHeader.astro';
+import LandingLayout from '../layouts/LandingLayout.astro';
+
+const heroCode = `use loco_admin::{
+    NavItem, Panel, PanelConfig, SeaOrmResource, Table, TableColumn,
+};
+
+pub fn panel() -> Panel {
+    Panel::new(
+        PanelConfig::new("Loco Admin")
+            .path("/admin")
+            .add_nav(NavItem::new("Dashboard", "/admin").icon("layout-dashboard")),
+    )
+    .access(AdminRoleAccess)
+    .authenticator(UserAuthenticator)
+    .resource(
+        SeaOrmResource::new("posts", "Posts", posts::Column::Id)
+            .table(
+                Table::new()
+                    .column(TableColumn::link(posts::Column::Title, "Title")),
+            )
+            .search(vec![posts::Column::Title]),
+    )
+}`;
+
+const stack = [
+	{ name: 'Loco.rs', role: 'Application framework' },
+	{ name: 'SeaORM', role: 'Database & queries' },
+	{ name: 'Tera', role: 'Server templates' },
+	{ name: 'HTMX', role: 'Fragment updates' },
+	{ name: 'Alpine.js', role: 'Local interactions' },
+	{ name: 'Tailwind CSS', role: 'Design tokens' },
+];
+
+const smallFeatures = [
+	{
+		icon: 'file-text',
+		title: 'Rich text, sanitized',
+		body: 'A Tiptap editor with allowlisted tags and URL schemes. Content is sanitized on the server before it is stored or rendered.',
+	},
+	{
+		icon: 'upload',
+		title: 'File uploads',
+		body: 'PNG, JPEG, WebP and PDF with magic-byte checks, per-field size limits and automatic cleanup when a write fails.',
+	},
+	{
+		icon: 'list-plus',
+		title: 'Repeaters & multi-selects',
+		body: 'Repeatable rows, multi-value selects and JSON fields with structured server-side validation and error messages.',
+	},
+	{
+		icon: 'scroll-text',
+		title: 'Audit hooks',
+		body: 'Every successful resource mutation emits an audit event with actor, action, resource, record id and outcome.',
+	},
+	{
+		icon: 'terminal',
+		title: 'CLI generator',
+		body: 'Scaffold resource constructors and custom pages with cargo loco task admin:generate, then wire them into your panel.',
+	},
+	{
+		icon: 'palette',
+		title: 'Theme tokens',
+		body: 'Override accent, radius and font tokens per panel. Light and dark admin palettes are built in and accessible.',
+	},
+];
+---
+
+<LandingLayout>
+	<SiteHeader />
+
+	<main id="main-content">
+		<!-- Hero -->
+		<section class="relative overflow-hidden">
+			<div class="hero-backdrop glow-drift pointer-events-none absolute inset-0" aria-hidden="true"></div>
+			<div class="site-frame relative grid grid-cols-1 lg:grid-cols-12">
+				<div class="flex flex-col justify-center px-5 pb-12 pt-14 sm:px-10 sm:pt-20 lg:col-span-6 lg:pb-24 lg:pl-12 lg:pr-8 lg:pt-24 xl:pl-14">
+					<p class="flex items-center gap-2 font-mono text-[11px] font-medium uppercase tracking-[0.2em] text-muted">
+						<span class="h-1.5 w-1.5 rounded-full bg-accent"></span>
+						Built for Loco.rs · Rust + SeaORM
+					</p>
+					<h1 class="mt-5 max-w-[13ch] text-balance text-[2.65rem] font-semibold leading-[1.02] tracking-[-0.04em] text-ink sm:text-6xl xl:text-[4.35rem]">
+						The admin panel for <span class="text-highlight">Loco.rs</span>
+					</h1>
+					<p class="mt-6 max-w-xl text-pretty text-base leading-7 text-muted sm:text-lg sm:leading-8">
+						Loco Admin is a batteries-included administration framework for Loco.rs applications.
+						Define resources, relations and widgets in Rust and get a secure, server-rendered admin —
+						powered by HTMX, Alpine.js and Tailwind CSS.
+					</p>
+
+					<div class="mt-8 flex flex-wrap items-center gap-3">
+						<a href="/getting-started/introduction/" class="btn btn-primary px-5 py-2.5 text-[0.92rem]">
+							Get started
+							<Icon name="arrow-right" class="h-4 w-4" />
+						</a>
+						<a
+							href="https://github.com/loco-admin/loco-admin"
+							target="_blank"
+							rel="noopener noreferrer"
+							class="btn btn-secondary px-5 py-2.5 text-[0.92rem]"
+						>
+							<Icon name="github" class="h-4 w-4" />
+							View on GitHub
+						</a>
+					</div>
+
+					<div class="mt-7 flex flex-wrap items-center gap-x-4 gap-y-3">
+						<button
+							type="button"
+							data-copy-command="cargo add loco-admin"
+							aria-label="Copy install command: cargo add loco-admin"
+							class="group inline-flex items-center gap-2.5 rounded-control border border-line bg-surface/70 px-3 py-2 font-mono text-xs text-ink shadow-[0_8px_24px_-18px_rgba(0,0,0,0.4)] backdrop-blur-sm transition-colors hover:border-line-strong"
+						>
+							<span class="text-link" aria-hidden="true">$</span>
+							<span>cargo add loco-admin</span>
+							<span class="ml-0.5 inline-flex items-center gap-1 border-l border-line pl-2 text-[10px] uppercase tracking-[0.12em] text-muted">
+								<Icon name="copy" class="copy-icon h-3.5 w-3.5" />
+								<Icon name="check" class="check-icon hidden h-3.5 w-3.5 text-success" />
+								<span data-copy-label>Copy</span>
+							</span>
+						</button>
+						<a
+							href="https://crates.io/crates/loco-admin"
+							target="_blank"
+							rel="noopener noreferrer"
+							class="font-mono text-[11px] uppercase tracking-[0.14em] text-muted transition-colors hover:text-link"
+						>
+							v0.2.0 · MIT
+						</a>
+					</div>
+				</div>
+
+				<div class="relative flex items-center px-5 pb-14 sm:px-10 lg:col-span-6 lg:py-16 lg:pl-6 lg:pr-10">
+					<div class="code-window w-full">
+						<div class="flex items-center justify-between gap-3 border-b border-code-border bg-code-surface px-4 py-2.5">
+							<div class="flex min-w-0 items-center gap-2.5">
+								<span class="h-2 w-2 shrink-0 rounded-full bg-accent"></span>
+								<span class="truncate font-mono text-xs text-code-text/90">admin.rs</span>
+								<span class="rounded-full border border-code-border px-1.5 py-px font-mono text-[10px] uppercase tracking-wider text-code-muted">
+									Rust
+								</span>
+							</div>
+							<button
+								type="button"
+								data-copy-code
+								aria-label="Copy Rust code example"
+								class="inline-flex shrink-0 items-center gap-1.5 rounded-md border border-code-border bg-code-bg/60 px-2 py-1 font-mono text-[11px] text-code-muted transition-colors hover:border-[#3a5a48] hover:text-code-text"
+							>
+								<Icon name="copy" class="copy-icon h-3.5 w-3.5" />
+								<Icon name="check" class="check-icon hidden h-3.5 w-3.5 text-accent" />
+								<span data-copy-label>Copy</span>
+							</button>
+						</div>
+
+						<Code code={heroCode} lang="rust" theme={everforestDark} wrap={true} />
+
+						<div class="flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-code-border bg-code-surface/80 px-4 py-2.5 font-mono text-[10px] uppercase tracking-[0.12em] text-code-muted">
+							<span class="inline-flex items-center gap-1.5">
+								<span class="h-1.5 w-1.5 rounded-full bg-[#4cc38a]"></span>
+								Server-rendered
+							</span>
+							<span>HTMX</span>
+							<span>Alpine.js</span>
+							<span>Tailwind CSS</span>
+						</div>
+					</div>
+				</div>
+			</div>
+		</section>
+
+		<!-- Stack strip -->
+		<section aria-label="Built on the Loco.rs stack">
+			<div class="site-frame ticked border-t border-line">
+				<div class="px-5 py-10 sm:px-10 sm:py-12">
+					<p class="text-center font-mono text-[11px] font-medium uppercase tracking-[0.2em] text-muted">
+						Built on the stack you already run
+					</p>
+					<ul class="mt-7 grid grid-cols-2 gap-px overflow-hidden rounded-card border border-line bg-line sm:grid-cols-3 lg:grid-cols-6">
+						{
+							stack.map((item) => (
+								<li class="flex flex-col items-center justify-center gap-1 bg-bg px-4 py-5 text-center">
+									<span class="text-base font-semibold tracking-[-0.01em] text-ink">{item.name}</span>
+									<span class="font-mono text-[10px] uppercase tracking-[0.13em] text-muted">
+										{item.role}
+									</span>
+								</li>
+							))
+						}
+					</ul>
+				</div>
+			</div>
+		</section>
+
+		<!-- Feature panels -->
+		<section aria-labelledby="features-heading">
+			<div class="site-frame ticked border-t border-line">
+				<div class="px-5 pb-4 pt-16 text-center sm:px-10 sm:pt-24">
+					<p class="font-mono text-[11px] font-medium uppercase tracking-[0.2em] text-link">Why Loco Admin</p>
+					<h2
+						id="features-heading"
+						class="mx-auto mt-3 max-w-3xl text-balance text-3xl font-semibold leading-tight tracking-[-0.03em] text-ink sm:text-[2.6rem]"
+					>
+						Everything an admin needs, without the glue code
+					</h2>
+					<p class="mx-auto mt-4 max-w-2xl text-pretty text-base leading-7 text-muted">
+						Resources, relations, widgets and security are framework primitives — declared in Rust,
+						rendered on the server, and enforced before a handler runs.
+					</p>
+				</div>
+
+				<div class="mt-12 grid gap-px border-t border-line bg-line lg:grid-cols-2">
+					<!-- Resources -->
+					<article class="flex flex-col bg-bg p-6 sm:p-10">
+						<div class="flex items-center gap-2.5">
+							<span class="flex h-8 w-8 items-center justify-center rounded-control bg-primary-soft text-link">
+								<Icon name="database" class="h-[18px] w-[18px]" />
+							</span>
+							<p class="font-mono text-[10px] font-medium uppercase tracking-[0.18em] text-muted">
+								Resources
+							</p>
+						</div>
+						<h3 class="mt-4 text-xl font-semibold tracking-[-0.02em] text-ink sm:text-[1.4rem]">
+							SeaORM resources, declared once
+						</h3>
+						<p class="mt-3 max-w-lg text-[0.95rem] leading-7 text-muted">
+							List, search, sort, paginate, export and bulk delete any SeaORM model. Create, edit and
+							detail views validate every field on the server before writing.
+						</p>
+
+						<div class="mt-auto pt-8">
+							<div class="overflow-hidden rounded-card border border-line bg-surface shadow-[var(--site-shadow)]">
+								<div class="flex items-center justify-between gap-3 border-b border-line px-4 py-3">
+									<div class="flex items-center gap-2 text-sm font-medium text-ink">
+										<Icon name="database" class="h-4 w-4 text-link" />
+										Posts
+									</div>
+									<div class="flex items-center gap-2">
+										<span class="hidden items-center gap-1.5 rounded-control border border-line bg-bg px-2.5 py-1 font-mono text-[10px] text-muted sm:inline-flex">
+											Search…
+										</span>
+										<span class="rounded-control bg-primary px-2.5 py-1 text-[11px] font-medium text-primary-ink">
+											New post
+										</span>
+									</div>
+								</div>
+								<div class="grid grid-cols-[1fr_auto] gap-3 px-4 py-2 font-mono text-[10px] uppercase tracking-[0.12em] text-muted sm:grid-cols-[1fr_88px_86px]">
+									<span>Title</span>
+									<span class="hidden sm:inline">Status</span>
+									<span>Published</span>
+								</div>
+								<div class="divide-y divide-line border-t border-line text-xs">
+									<div class="grid grid-cols-[1fr_auto] items-center gap-3 px-4 py-3 sm:grid-cols-[1fr_88px_86px]">
+										<span class="truncate font-medium text-ink">Shipping Loco Admin v0.2.0</span>
+										<span class="hidden w-fit rounded-full bg-primary-soft px-2 py-0.5 text-[10px] font-medium text-link sm:inline-flex">
+											Published
+										</span>
+										<span class="flex items-center gap-1.5 text-[11px] text-muted">
+											<span class="h-3.5 w-6 rounded-full bg-primary p-0.5">
+												<span class="block h-2.5 w-2.5 translate-x-2.5 rounded-full bg-white"></span>
+											</span>
+											<span class="sm:sr-only">Published</span>
+										</span>
+									</div>
+									<div class="grid grid-cols-[1fr_auto] items-center gap-3 px-4 py-3 sm:grid-cols-[1fr_88px_86px]">
+										<span class="truncate font-medium text-ink">Writing the launch notes</span>
+										<span class="hidden w-fit rounded-full border border-line px-2 py-0.5 text-[10px] font-medium text-muted sm:inline-flex">
+											Draft
+										</span>
+										<span class="flex items-center gap-1.5 text-[11px] text-muted">
+											<span class="h-3.5 w-6 rounded-full bg-surface-3 p-0.5">
+												<span class="block h-2.5 w-2.5 rounded-full bg-white shadow-sm"></span>
+											</span>
+											<span class="sm:sr-only">Draft</span>
+										</span>
+									</div>
+								</div>
+								<div class="flex items-center justify-between border-t border-line bg-bg/60 px-4 py-2.5 font-mono text-[10px] text-muted">
+									<span>Page 1 / 2</span>
+									<span>Export CSV · Bulk delete</span>
+								</div>
+							</div>
+						</div>
+					</article>
+
+					<!-- Relations -->
+					<article class="flex flex-col bg-bg p-6 sm:p-10">
+						<div class="flex items-center gap-2.5">
+							<span class="flex h-8 w-8 items-center justify-center rounded-control bg-primary-soft text-link">
+								<Icon name="code-branch" class="h-[18px] w-[18px]" />
+							</span>
+							<p class="font-mono text-[10px] font-medium uppercase tracking-[0.18em] text-muted">
+								Relations
+							</p>
+						</div>
+						<h3 class="mt-4 text-xl font-semibold tracking-[-0.02em] text-ink sm:text-[1.4rem]">
+							Relation managers that wire themselves
+						</h3>
+						<p class="mt-3 max-w-lg text-[0.95rem] leading-7 text-muted">
+							Belongs-to, has-many, has-one and belongs-to-many managers with searchable pickers,
+							inline editing, and attach or detach where supported. Every route enforces panel
+							access; mutations also require the owning resource's update policy.
+						</p>
+
+						<div class="mt-auto pt-8">
+							<div class="rounded-card border border-line bg-surface p-4 shadow-[var(--site-shadow)] sm:p-5">
+								<div class="grid gap-2.5 sm:grid-cols-2">
+									<div class="flex items-center justify-between gap-3 rounded-control border border-line bg-bg px-3.5 py-3">
+										<div class="min-w-0">
+											<p class="truncate text-sm font-medium text-ink">Post → Author</p>
+											<p class="mt-0.5 truncate text-[11px] text-muted">BelongsTo · searchable select</p>
+										</div>
+										<span class="rounded-full bg-primary-soft px-2 py-0.5 font-mono text-[9px] uppercase tracking-wider text-link">
+											required
+										</span>
+									</div>
+									<div class="flex items-center justify-between gap-3 rounded-control border border-line bg-bg px-3.5 py-3">
+										<div class="min-w-0">
+											<p class="truncate text-sm font-medium text-ink">Post → Comments</p>
+											<p class="mt-0.5 truncate text-[11px] text-muted">HasMany · attach</p>
+										</div>
+										<span class="rounded-full border border-line px-2 py-0.5 font-mono text-[9px] uppercase tracking-wider text-muted">
+											paged
+										</span>
+									</div>
+									<div class="flex items-center justify-between gap-3 rounded-control border border-line bg-bg px-3.5 py-3">
+										<div class="min-w-0">
+											<p class="truncate text-sm font-medium text-ink">Post ↔ Tags</p>
+											<p class="mt-0.5 truncate text-[11px] text-muted">BelongsToMany · pivot table</p>
+										</div>
+										<span class="rounded-full bg-accent/25 px-2 py-0.5 font-mono text-[9px] uppercase tracking-wider text-ink">
+											pivot
+										</span>
+									</div>
+									<div class="flex items-center justify-between gap-3 rounded-control border border-line bg-bg px-3.5 py-3">
+										<div class="min-w-0">
+											<p class="truncate text-sm font-medium text-ink">User → Profile</p>
+											<p class="mt-0.5 truncate text-[11px] text-muted">HasOne · inline create & edit</p>
+										</div>
+										<span class="rounded-full border border-line px-2 py-0.5 font-mono text-[9px] uppercase tracking-wider text-muted">
+											inline
+										</span>
+									</div>
+								</div>
+								<div class="mt-4 flex items-center gap-3 rounded-control border border-dashed border-line bg-bg/60 px-3.5 py-2.5">
+									<span class="flex h-6 w-6 items-center justify-center rounded-full bg-primary text-[11px] font-semibold text-primary-ink">
+										2
+									</span>
+									<p class="text-xs leading-5 text-muted">
+										Related lists reuse your table columns and stay behind the panel's access gate.
+									</p>
+								</div>
+							</div>
+						</div>
+					</article>
+
+					<!-- Dashboard widgets -->
+					<article class="flex flex-col bg-bg p-6 sm:p-10">
+						<div class="flex items-center gap-2.5">
+							<span class="flex h-8 w-8 items-center justify-center rounded-control bg-primary-soft text-link">
+								<Icon name="bar-chart" class="h-[18px] w-[18px]" />
+							</span>
+							<p class="font-mono text-[10px] font-medium uppercase tracking-[0.18em] text-muted">
+								Dashboard
+							</p>
+						</div>
+						<h3 class="mt-4 text-xl font-semibold tracking-[-0.02em] text-ink sm:text-[1.4rem]">
+							Widgets that fail in isolation
+						</h3>
+						<p class="mt-3 max-w-lg text-[0.95rem] leading-7 text-muted">
+							Statistic cards, recent records, category charts, records over time and an activity feed.
+							Each widget renders under its own timeout, so one slow query cannot blank the dashboard.
+						</p>
+
+						<div class="mt-auto grid grid-cols-5 gap-3 pt-8">
+							<div class="col-span-2 flex flex-col justify-between rounded-card border border-line bg-surface p-4 shadow-[var(--site-shadow)]">
+								<div>
+									<p class="text-xs text-muted">Posts</p>
+									<p class="mt-1.5 text-3xl font-semibold tracking-[-0.03em] text-ink">128</p>
+								</div>
+								<p class="mt-6 font-mono text-[10px] uppercase tracking-[0.12em] text-muted">
+									StatisticCard
+								</p>
+							</div>
+							<div class="col-span-3 rounded-card border border-line bg-surface p-4 shadow-[var(--site-shadow)]">
+								<div class="flex items-center justify-between">
+									<p class="text-xs font-medium text-ink">Posts per month</p>
+									<span class="inline-flex items-center gap-1.5 font-mono text-[10px] text-muted">
+										<span class="h-1.5 w-1.5 rounded-full bg-success"></span>
+										UTC
+									</span>
+								</div>
+								<div class="mt-5 flex h-20 items-end gap-1.5 sm:gap-2" aria-hidden="true">
+									{
+										[
+											{ h: '34%', accent: false, delay: '0s' },
+											{ h: '52%', accent: false, delay: '-1.2s' },
+											{ h: '42%', accent: false, delay: '-2.1s' },
+											{ h: '68%', accent: false, delay: '-0.6s' },
+											{ h: '56%', accent: false, delay: '-1.8s' },
+											{ h: '82%', accent: true, delay: '-2.8s' },
+											{ h: '64%', accent: false, delay: '-0.9s' },
+										].map((bar) => (
+											<span
+												class:list={[
+													'feature-bar block flex-1 rounded-t-[4px]',
+													bar.accent ? 'bg-accent' : 'bg-primary/75',
+												]}
+												style={`height:${bar.h};animation-delay:${bar.delay}`}
+											/>
+										))
+									}
+								</div>
+							</div>
+							<div class="col-span-5 rounded-card border border-line bg-surface p-4 shadow-[var(--site-shadow)]">
+								<div class="flex items-center justify-between gap-3">
+									<div class="flex min-w-0 items-center gap-2.5">
+										<span class="h-2 w-2 shrink-0 rounded-full bg-accent"></span>
+										<p class="truncate text-xs font-medium text-ink">Recent activity</p>
+										<p class="hidden truncate text-[11px] text-muted sm:block">
+											admin updated posts · success
+										</p>
+									</div>
+									<span class="shrink-0 font-mono text-[10px] text-muted">just now</span>
+								</div>
+							</div>
+						</div>
+					</article>
+
+					<!-- Security -->
+					<article class="flex flex-col bg-bg p-6 sm:p-10">
+						<div class="flex items-center gap-2.5">
+							<span class="flex h-8 w-8 items-center justify-center rounded-control bg-primary-soft text-link">
+								<Icon name="shield-check" class="h-[18px] w-[18px]" />
+							</span>
+							<p class="font-mono text-[10px] font-medium uppercase tracking-[0.18em] text-muted">
+								Security
+							</p>
+						</div>
+						<h3 class="mt-4 text-xl font-semibold tracking-[-0.02em] text-ink sm:text-[1.4rem]">
+							Secure by default, enforced on the server
+						</h3>
+						<p class="mt-3 max-w-lg text-[0.95rem] leading-7 text-muted">
+							Authentication is not authorization. A panel without a PanelAccess policy denies
+							every principal, and resource and page policies apply on top.
+						</p>
+
+						<div class="mt-auto pt-8">
+							<div class="divide-y divide-line overflow-hidden rounded-card border border-line bg-surface shadow-[var(--site-shadow)]">
+								<div class="flex items-start gap-3 px-4 py-3.5">
+									<span class="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-primary-soft text-link">
+										<Icon name="shield-check" class="h-3.5 w-3.5" />
+									</span>
+									<div class="min-w-0 flex-1">
+										<p class="text-sm font-medium text-ink">PanelAccess policy</p>
+										<p class="mt-0.5 text-xs leading-5 text-muted">
+											Checked once for every panel route, after JWT validation.
+										</p>
+									</div>
+									<span class="rounded-md bg-primary-soft px-2 py-0.5 font-mono text-[10px] font-medium text-link">
+										403
+									</span>
+								</div>
+								<div class="flex items-start gap-3 px-4 py-3.5">
+									<span class="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-primary-soft text-link">
+										<Icon name="lock" class="h-3.5 w-3.5" />
+									</span>
+									<div class="min-w-0 flex-1">
+										<p class="text-sm font-medium text-ink">HttpOnly session cookies</p>
+										<p class="mt-0.5 text-xs leading-5 text-muted">
+											SameSite=Lax and Secure by default; opt out only for local HTTP.
+										</p>
+									</div>
+									<span class="rounded-md border border-line px-2 py-0.5 font-mono text-[10px] text-muted">
+										cookie
+									</span>
+								</div>
+								<div class="flex items-start gap-3 px-4 py-3.5">
+									<span class="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-primary-soft text-link">
+										<Icon name="zap" class="h-3.5 w-3.5" />
+									</span>
+									<div class="min-w-0 flex-1">
+										<p class="text-sm font-medium text-ink">Same-origin guard</p>
+										<p class="mt-0.5 text-xs leading-5 text-muted">
+											Cross-site mutations are rejected, including HTMX fragments.
+										</p>
+									</div>
+									<span class="rounded-md bg-primary-soft px-2 py-0.5 font-mono text-[10px] font-medium text-link">
+										403
+									</span>
+								</div>
+								<div class="flex items-start gap-3 px-4 py-3.5">
+									<span class="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-primary-soft text-link">
+										<Icon name="layers" class="h-3.5 w-3.5" />
+									</span>
+									<div class="min-w-0 flex-1">
+										<p class="text-sm font-medium text-ink">Per-principal rate limit</p>
+										<p class="mt-0.5 text-xs leading-5 text-muted">
+											Fixed-window limiter with Retry-After; configurable per panel.
+										</p>
+									</div>
+									<span class="rounded-md border border-line px-2 py-0.5 font-mono text-[10px] text-muted">
+										429
+									</span>
+								</div>
+							</div>
+						</div>
+					</article>
+				</div>
+
+				<!-- Smaller features -->
+				<div class="grid gap-px border-t border-line bg-line sm:grid-cols-2 lg:grid-cols-3">
+					{
+						smallFeatures.map((feature) => (
+							<article class="bg-bg p-6 sm:p-8">
+								<span class="flex h-8 w-8 items-center justify-center rounded-control border border-line bg-surface text-link">
+									<Icon name={feature.icon} class="h-4 w-4" />
+								</span>
+								<h3 class="mt-4 text-[1.02rem] font-semibold tracking-[-0.01em] text-ink">
+									{feature.title}
+								</h3>
+								<p class="mt-2 text-sm leading-6 text-muted">{feature.body}</p>
+							</article>
+						))
+					}
+				</div>
+			</div>
+		</section>
+
+		<!-- Quickstart and isometric illustration -->
+		<section aria-labelledby="quickstart-heading">
+			<div class="site-frame ticked grid border-t border-line lg:grid-cols-[1.02fr_0.98fr]">
+				<div class="px-5 py-14 sm:px-10 sm:py-16 lg:py-20 lg:pl-12 lg:pr-12">
+					<p class="font-mono text-[11px] font-medium uppercase tracking-[0.2em] text-link">
+						Quickstart
+					</p>
+					<h2
+						id="quickstart-heading"
+						class="mt-3 max-w-lg text-balance text-3xl font-semibold leading-tight tracking-[-0.03em] text-ink sm:text-[2.35rem]"
+					>
+						From cargo add to a working panel
+					</h2>
+					<p class="mt-4 max-w-lg text-[0.95rem] leading-7 text-muted">
+						Mount Loco Admin on your existing Loco routes. It uses your SeaORM database, host JWT
+						authentication and Tera view engine.
+					</p>
+
+					<ol class="mt-8 space-y-6">
+						<li class="flex gap-4">
+							<span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-line bg-surface font-mono text-[11px] font-semibold text-link">
+								1
+							</span>
+							<div class="min-w-0">
+								<h3 class="text-[0.95rem] font-semibold text-ink">Add the crate</h3>
+								<p class="mt-1 text-sm leading-6 text-muted">
+									Requires Rust 1.94 or newer. Add <code class="rounded bg-surface-2 px-1.5 py-0.5 font-mono text-[0.8em] text-ink">loco-admin</code> to your application's dependencies.
+								</p>
+							</div>
+						</li>
+						<li class="flex gap-4">
+							<span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-line bg-surface font-mono text-[11px] font-semibold text-link">
+								2
+							</span>
+							<div class="min-w-0">
+								<h3 class="text-[0.95rem] font-semibold text-ink">Register the admin templates</h3>
+								<p class="mt-1 text-sm leading-6 text-muted">
+									Call <code class="rounded bg-surface-2 px-1.5 py-0.5 font-mono text-[0.8em] text-ink">loco_admin::views::register_templates(tera)?</code> in your Tera view initializer, alongside your own templates.
+								</p>
+							</div>
+						</li>
+						<li class="flex gap-4">
+							<span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-line bg-surface font-mono text-[11px] font-semibold text-link">
+								3
+							</span>
+							<div class="min-w-0">
+								<h3 class="text-[0.95rem] font-semibold text-ink">Define a policy, then mount</h3>
+								<p class="mt-1 text-sm leading-6 text-muted">
+									Implement <code class="rounded bg-surface-2 px-1.5 py-0.5 font-mono text-[0.8em] text-ink">PanelAccess</code> (and optionally <code class="rounded bg-surface-2 px-1.5 py-0.5 font-mono text-[0.8em] text-ink">AdminAuthenticator</code>), then call <code class="rounded bg-surface-2 px-1.5 py-0.5 font-mono text-[0.8em] text-ink">loco_admin::panel::mount(routes, panel)</code>.
+								</p>
+							</div>
+						</li>
+					</ol>
+
+					<div class="mt-8 flex flex-wrap items-center gap-x-5 gap-y-3">
+						<a href="/getting-started/quickstart/" class="btn btn-primary">
+							Read the quickstart
+							<Icon name="arrow-right" class="h-4 w-4" />
+						</a>
+						<a
+							href="/guides/panels-and-navigation/"
+							class="text-sm font-medium text-link underline decoration-link/30 underline-offset-4 transition-colors hover:decoration-link"
+						>
+							Panels &amp; navigation guide
+						</a>
+					</div>
+				</div>
+
+				<div class="stage-grid relative flex min-h-[360px] items-center justify-center overflow-hidden border-t border-line p-5 sm:p-10 lg:border-l lg:border-t-0">
+					<div class="relative w-full max-w-[540px]">
+						<IsometricPanel />
+					</div>
+				</div>
+			</div>
+		</section>
+
+		<!-- Final call to action -->
+		<section aria-labelledby="cta-heading">
+			<div class="site-frame ticked border-t border-line">
+				<div class="cta-surface px-5 py-20 text-center sm:px-10 sm:py-24">
+					<div class="relative z-10 mx-auto max-w-2xl">
+						<p class="inline-flex items-center gap-2 font-mono text-[11px] font-medium uppercase tracking-[0.2em] text-[#c4d7ca]">
+							<span class="h-1.5 w-1.5 rounded-full bg-accent"></span>
+							MIT licensed · v0.2.0
+						</p>
+						<h2
+							id="cta-heading"
+							class="mt-4 text-balance text-4xl font-semibold leading-[1.06] tracking-[-0.035em] text-[#eef6f0] sm:text-5xl"
+						>
+							Start building with Loco Admin
+						</h2>
+						<p class="mx-auto mt-4 max-w-xl text-pretty text-base leading-7 text-[#b8cbbf]">
+							Give your Loco.rs application a dependable administration panel — typed in Rust,
+							server-rendered, and ready to extend.
+						</p>
+						<div class="mt-8 flex flex-wrap items-center justify-center gap-3">
+							<a href="/getting-started/introduction/" class="btn btn-invert px-5 py-2.5 text-[0.92rem]">
+								Get started
+								<Icon name="arrow-right" class="h-4 w-4" />
+							</a>
+							<a
+								href="https://github.com/loco-admin/loco-admin"
+								target="_blank"
+								rel="noopener noreferrer"
+								class="btn border border-white/15 bg-white/[0.04] px-5 py-2.5 text-[0.92rem] text-[#eef6f0] hover:border-white/30 hover:bg-white/[0.09]"
+							>
+								<Icon name="github" class="h-4 w-4" />
+								View on GitHub
+							</a>
+						</div>
+						<p class="mx-auto mt-8 inline-flex items-center gap-2 rounded-control border border-white/10 bg-black/30 px-3 py-2 font-mono text-xs text-[#d7e6db]">
+							<span class="text-accent" aria-hidden="true">$</span>
+							cargo add loco-admin
+						</p>
+					</div>
+				</div>
+			</div>
+		</section>
+	</main>
+
+	<SiteFooter />
+</LandingLayout>
+
+<script>
+	const copyText = async (text: string) => {
+		if (!text) return false;
+		try {
+			await navigator.clipboard.writeText(text);
+			return true;
+		} catch {
+			return false;
+		}
+	};
+
+	const flashCopied = (button: HTMLElement, label: HTMLElement | null) => {
+		const copyIcon = button.querySelector('.copy-icon');
+		const checkIcon = button.querySelector('.check-icon');
+		copyIcon?.classList.add('hidden');
+		checkIcon?.classList.remove('hidden');
+		if (label) label.textContent = 'Copied';
+		window.setTimeout(() => {
+			copyIcon?.classList.remove('hidden');
+			checkIcon?.classList.add('hidden');
+			if (label) label.textContent = 'Copy';
+		}, 1600);
+	};
+
+	document.querySelectorAll<HTMLButtonElement>('[data-copy-code]').forEach((button) => {
+		button.addEventListener('click', async () => {
+			const pre = button.closest('.code-window')?.querySelector('pre');
+			const text = pre?.innerText.trim() ?? '';
+			if (await copyText(text)) {
+				flashCopied(button, button.querySelector('[data-copy-label]'));
+			}
+		});
+	});
+
+	document.querySelectorAll<HTMLButtonElement>('[data-copy-command]').forEach((button) => {
+		button.addEventListener('click', async () => {
+			const text = button.dataset.copyCommand ?? '';
+			if (await copyText(text)) {
+				flashCopied(button, button.querySelector('[data-copy-label]'));
+			}
+		});
+	});
+</script>

@@ -1,0 +1,116 @@
+---
+import Icon from '../Icon.astro';
+import { getBlogPagePath, getCategoryPagePath } from '../../lib/blog';
+
+interface Props {
+	currentPage: number;
+	totalPages: number;
+	categorySlug?: string;
+}
+
+const { currentPage, totalPages, categorySlug } = Astro.props;
+const hrefFor = (page: number) =>
+	categorySlug ? getCategoryPagePath(categorySlug, page) : getBlogPagePath(page);
+
+const pageItems: (number | 'start-ellipsis' | 'end-ellipsis')[] = [];
+if (totalPages <= 7) {
+	for (let page = 1; page <= totalPages; page += 1) pageItems.push(page);
+} else {
+	pageItems.push(1);
+	if (currentPage > 4) pageItems.push('start-ellipsis');
+	for (
+		let page = Math.max(2, currentPage - 1);
+		page <= Math.min(totalPages - 1, currentPage + 1);
+		page += 1
+	) {
+		pageItems.push(page);
+	}
+	if (currentPage < totalPages - 3) pageItems.push('end-ellipsis');
+	pageItems.push(totalPages);
+}
+---
+
+{
+	totalPages > 1 && (
+		<nav
+			aria-label={categorySlug ? 'Category pagination' : 'Blog pagination'}
+			class="mt-12 flex flex-col gap-4 border-t border-line pt-6 sm:flex-row sm:items-center sm:justify-between"
+		>
+			<p class="font-mono text-[10px] uppercase tracking-[0.16em] text-muted">
+				Page {currentPage} of {totalPages}
+			</p>
+			<ul class="flex flex-wrap items-center gap-1.5">
+				<li>
+					{currentPage > 1 ? (
+						<a
+							href={hrefFor(currentPage - 1)}
+							rel="prev"
+							aria-label="Previous page"
+							class="inline-flex h-10 items-center gap-1.5 rounded-control border border-line bg-surface px-3 text-sm font-medium text-ink transition-colors hover:border-line-strong hover:text-link focus-visible:outline-2 focus-visible:outline-offset-2"
+						>
+							<Icon name="chevron-left" class="h-4 w-4" />
+							<span class="hidden sm:inline">Previous</span>
+						</a>
+					) : (
+						<span
+							aria-disabled="true"
+							class="inline-flex h-10 items-center gap-1.5 rounded-control border border-line/60 bg-surface/50 px-3 text-sm font-medium text-muted/50"
+						>
+							<Icon name="chevron-left" class="h-4 w-4" />
+							<span class="hidden sm:inline">Previous</span>
+						</span>
+					)}
+				</li>
+
+				{pageItems.map((item) =>
+					typeof item === 'number' ? (
+						<li>
+							{item === currentPage ? (
+								<span
+									aria-current="page"
+									class="inline-flex h-10 min-w-10 items-center justify-center rounded-control border border-primary bg-primary px-3 text-sm font-semibold text-primary-ink"
+								>
+									{item}
+								</span>
+							) : (
+								<a
+									href={hrefFor(item)}
+									aria-label={`Page ${item}`}
+									class="inline-flex h-10 min-w-10 items-center justify-center rounded-control border border-line bg-surface px-3 text-sm font-medium text-ink transition-colors hover:border-line-strong hover:text-link focus-visible:outline-2 focus-visible:outline-offset-2"
+								>
+									{item}
+								</a>
+							)}
+						</li>
+					) : (
+						<li aria-hidden="true" class="px-1 font-mono text-sm text-muted">
+							…
+						</li>
+					),
+				)}
+
+				<li>
+					{currentPage < totalPages ? (
+						<a
+							href={hrefFor(currentPage + 1)}
+							rel="next"
+							aria-label="Next page"
+							class="inline-flex h-10 items-center gap-1.5 rounded-control border border-line bg-surface px-3 text-sm font-medium text-ink transition-colors hover:border-line-strong hover:text-link focus-visible:outline-2 focus-visible:outline-offset-2"
+						>
+							<span class="hidden sm:inline">Next</span>
+							<Icon name="chevron-right" class="h-4 w-4" />
+						</a>
+					) : (
+						<span
+							aria-disabled="true"
+							class="inline-flex h-10 items-center gap-1.5 rounded-control border border-line/60 bg-surface/50 px-3 text-sm font-medium text-muted/50"
+						>
+							<span class="hidden sm:inline">Next</span>
+							<Icon name="chevron-right" class="h-4 w-4" />
+						</span>
+					)}
+				</li>
+			</ul>
+		</nav>
+	)
+}

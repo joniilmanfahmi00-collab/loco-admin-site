@@ -1,0 +1,48 @@
+---
+import BlogArchive from '../../../../components/blog/BlogArchive.astro';
+import { BLOG_CATEGORIES } from '../../../../data/blog';
+import {
+	getAllPosts,
+	getCategoryPosts,
+	getPageSlice,
+	getTotalPages,
+} from '../../../../lib/blog';
+
+export async function getStaticPaths() {
+	const allPosts = await getAllPosts();
+
+	return BLOG_CATEGORIES.flatMap((category) => {
+		const categoryPosts = getCategoryPosts(allPosts, category.slug);
+		const totalPages = getTotalPages(categoryPosts.length);
+
+		return Array.from({ length: totalPages }, (_, index) => {
+			const page = index + 1;
+			return {
+				params:
+					page === 1
+						? { category: category.slug }
+						: { category: category.slug, page: `page/${page}` },
+				props: { category: category.slug, page },
+			};
+		});
+	});
+}
+
+const { category: categorySlug, page } = Astro.props as { category: string; page: number };
+const category = BLOG_CATEGORIES.find((candidate) => candidate.slug === categorySlug);
+if (!category) throw new Error(`Unknown blog category: ${categorySlug}`);
+
+const allPosts = await getAllPosts();
+const categoryPosts = getCategoryPosts(allPosts, category.slug);
+const totalPages = getTotalPages(categoryPosts.length);
+const posts = getPageSlice(categoryPosts, page);
+if (page < 1 || page > totalPages) throw new Error(`Invalid category page: ${page}`);
+---
+
+<BlogArchive
+	posts={posts}
+	allPosts={allPosts}
+	currentPage={page}
+	totalPages={totalPages}
+	category={category}
+/>

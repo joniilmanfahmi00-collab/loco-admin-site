@@ -1,0 +1,40 @@
+---
+import Icon from '../Icon.astro';
+
+interface Props {
+	items: { label: string; href: string }[];
+}
+
+const { items } = Astro.props;
+---
+
+<nav aria-label="Breadcrumb" class="min-w-0">
+	<ol class="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-1 font-mono text-[10px] uppercase tracking-[0.16em] text-muted">
+		{
+			items.map((item, index) => {
+				const isLast = index === items.length - 1;
+				return (
+					<li class="flex min-w-0 items-center gap-1.5">
+						{index > 0 && <Icon name="chevron-right" class="h-3 w-3 shrink-0 text-muted/45" />}
+						{isLast ? (
+							<span
+								aria-current="page"
+								class="block max-w-[15rem] truncate text-ink sm:max-w-[30rem]"
+								title={item.label}
+							>
+								{item.label}
+							</span>
+						) : (
+							<a
+								href={item.href}
+								class="rounded-sm transition-colors hover:text-link focus-visible:outline-2 focus-visible:outline-offset-2"
+							>
+								{item.label}
+							</a>
+						)}
+					</li>
+				);
+			})
+		}
+	</ol>
+</nav>

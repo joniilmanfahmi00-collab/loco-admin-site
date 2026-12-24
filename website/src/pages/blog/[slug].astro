@@ -1,0 +1,178 @@
+---
+import { render } from 'astro:content';
+import BlogLayout from '../../layouts/BlogLayout.astro';
+import BlogBreadcrumbs from '../../components/blog/BlogBreadcrumbs.astro';
+import BlogCard from '../../components/blog/BlogCard.astro';
+import Icon from '../../components/Icon.astro';
+import {
+	formatDate,
+	getAllPosts,
+	getCategoryForPost,
+	getCategoryPath,
+	getPostPath,
+	getPostSlug,
+	getReadingTime,
+	getRelatedPosts,
+} from '../../lib/blog';
+import { blogPostingSchema, breadcrumbSchema, newsArticleSchema } from '../../lib/seo';
+
+export async function getStaticPaths() {
+	const posts = await getAllPosts();
+	return posts.map((post) => ({
+		params: { slug: getPostSlug(post) },
+		props: { post },
+	}));
+}
+
+const { post } = Astro.props;
+const { Content } = await render(post);
+const allPosts = await getAllPosts();
+const relatedPosts = getRelatedPosts(post, allPosts, 3);
+const category = getCategoryForPost(post);
+const categoryHref = getCategoryPath(category.slug);
+const readingTime = getReadingTime(post);
+const publishedLabel = formatDate(post.data.publishedAt);
+const updatedLabel = post.data.updatedAt ? formatDate(post.data.updatedAt) : undefined;
+const canonicalPath = getPostPath(post);
+
+const breadcrumbs = [
+	{ label: 'Home', href: '/' },
+	{ label: 'Blog', href: '/blog/' },
+	{ label: category.label, href: categoryHref },
+	{ label: post.data.title, href: canonicalPath },
+];
+
+const schemas = [
+	breadcrumbSchema(breadcrumbs, Astro.site),
+	blogPostingSchema(post, Astro.site),
+];
+if (post.data.kind === 'news') {
+	schemas.push(newsArticleSchema(post, Astro.site));
+}
+
+const documentTitle = `${post.data.title} — Loco Admin Blog`;
+---
+
+<BlogLayout
+	title={documentTitle}
+	description={post.data.description}
+	canonicalPath={canonicalPath}
+	image={post.data.image}
+	imageAlt={post.data.imageAlt}
+	type="article"
+	publishedAt={post.data.publishedAt}
+	updatedAt={post.data.updatedAt}
+	author={post.data.author}
+	section={category.label}
+	schemas={schemas}
+>
+	<main id="main-content">
+		<article>
+			<div class="site-frame border-b border-line">
+				<div class="px-5 pt-8 sm:px-10 sm:pt-10">
+					<BlogBreadcrumbs items={breadcrumbs} />
+				</div>
+
+				<div class="mx-auto max-w-4xl px-5 pt-7 sm:px-10 sm:pt-9">
+					<figure class="overflow-hidden rounded-card border border-line bg-surface shadow-[var(--site-shadow)]">
+						<img
+							src={post.data.image}
+							alt={post.data.imageAlt}
+							width="1200"
+							height="630"
+							loading="eager"
+							decoding="async"
+							fetchpriority="high"
+							class="aspect-[1200/630] h-auto w-full object-cover"
+						/>
+					</figure>
+				</div>
+
+				<div
+					data-pagefind-body
+					data-pagefind-filter="content:blog"
+					class="mx-auto max-w-3xl px-5 pb-12 pt-9 sm:px-10 sm:pb-16 sm:pt-11"
+				>
+					<h1
+						class="text-balance text-[2.25rem] font-semibold leading-[1.08] tracking-[-0.035em] text-ink sm:text-[2.75rem] lg:text-[3.1rem]"
+					>
+						{post.data.title}
+					</h1>
+
+					<div
+						data-pagefind-ignore
+						class="mt-6 flex flex-wrap items-center gap-x-5 gap-y-2 border-y border-line py-4 font-mono text-[10px] uppercase tracking-[0.14em] text-muted"
+					>
+						<span class="inline-flex items-center gap-1.5">
+							<Icon name="clock" class="h-3.5 w-3.5 text-link" />
+							{readingTime} min read
+						</span>
+						<span class="inline-flex items-center gap-1.5">
+							<Icon name="user" class="h-3.5 w-3.5 text-link" />
+							{post.data.author}
+						</span>
+						<time
+							datetime={post.data.publishedAt.toISOString()}
+							class="inline-flex items-center gap-1.5"
+						>
+							<Icon name="calendar" class="h-3.5 w-3.5 text-link" />
+							{publishedLabel}
+						</time>
+						<a
+							href={categoryHref}
+							data-pagefind-filter="category"
+							class="inline-flex items-center gap-1.5 rounded-sm transition-colors hover:text-link focus-visible:outline-2 focus-visible:outline-offset-2"
+						>
+							<Icon name="book-open" class="h-3.5 w-3.5 text-link" />
+							{category.label}
+						</a>
+						{
+							updatedLabel && (
+								<span class="inline-flex items-center gap-1.5">
+									Updated {updatedLabel}
+								</span>
+							)
+						}
+					</div>
+
+					<div class="blog-prose prose prose-base mt-9 max-w-none sm:prose-lg">
+						<Content />
+					</div>
+				</div>
+			</div>
+
+			<section
+				aria-labelledby="related-heading"
+				data-pagefind-ignore="all"
+				class="site-frame px-5 py-14 sm:px-10 sm:py-16"
+			>
+				<div class="flex flex-wrap items-end justify-between gap-4">
+					<div>
+						<p
+							class="font-mono text-[10px] font-medium uppercase tracking-[0.2em] text-link"
+						>
+							Keep reading
+						</p>
+						<h2
+							id="related-heading"
+							class="mt-2 text-balance text-2xl font-semibold tracking-[-0.03em] text-ink sm:text-[2rem]"
+						>
+							More from the journal
+						</h2>
+					</div>
+					<a
+						href="/blog/"
+						class="inline-flex items-center gap-1.5 rounded-sm text-sm font-medium text-link underline decoration-link/30 underline-offset-4 transition-colors hover:decoration-link focus-visible:outline-2 focus-visible:outline-offset-2"
+					>
+						All articles
+						<Icon name="arrow-right" class="h-4 w-4" />
+					</a>
+				</div>
+
+				<div class="mt-8 grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+					{relatedPosts.map((related) => <BlogCard post={related} headingLevel="h3" />)}
+				</div>
+			</section>
+		</article>
+	</main>
+</BlogLayout>

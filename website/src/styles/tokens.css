@@ -1,0 +1,105 @@
+/* Shared palette for the landing page and documentation.
+   Source of truth: docs/design/design-tokens.md and
+   crates/loco-admin/assets/views/admin/styles.html. */
+
+@font-face {
+	font-family: 'IBM Plex Sans';
+	src: url('/fonts/ibm-plex-sans.woff2') format('woff2');
+	font-weight: 400 700;
+	font-style: normal;
+	font-display: swap;
+}
+
+:root {
+	color-scheme: light;
+
+	--site-font-sans: 'IBM Plex Sans', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+	--site-font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+	--site-radius: 12px;
+	--site-radius-sm: 8px;
+
+	--site-bg: #f3f7f4;
+	--site-bg-elevated: #ffffff;
+	--site-surface: #ffffff;
+	--site-surface-2: #edf3ee;
+	--site-surface-3: #e3ece5;
+	--site-text: #172622;
+	--site-text-muted: #5c6f64;
+	--site-border: #dee6de;
+	--site-border-strong: #808e81;
+
+	--site-primary: #167a5b;
+	--site-primary-hover: #12654b;
+	--site-primary-active: #0f5540;
+	--site-primary-ink: #ffffff;
+	--site-primary-soft: #dcefe6;
+
+	--site-accent: #d7f36a;
+	--site-accent-ink: #172622;
+	--site-link: #167a5b;
+	--site-link-strong: #0f5b45;
+	--site-highlight: #167a5b;
+	--site-focus: #167a5b;
+
+	--site-success: #1b7a43;
+	--site-warning: #b45309;
+	--site-danger: #b3261e;
+	--site-info: #0369a1;
+
+	/* Code surfaces stay dark in both themes, like a terminal panel. */
+	--site-code-bg: #0b1510;
+	--site-code-surface: #101d16;
+	--site-code-border: #22382d;
+	--site-code-text: #e6f0e9;
+	--site-code-muted: #93a99b;
+
+	--site-header-bg: rgba(243, 247, 244, 0.88);
+	--site-grid-line: rgba(23, 38, 34, 0.065);
+	--site-glow-primary: rgba(22, 122, 91, 0.16);
+	--site-glow-accent: rgba(215, 243, 106, 0.34);
+	--site-shadow: 0 18px 50px -24px rgba(23, 38, 34, 0.28);
+}
+
+:root[data-theme='dark'] {
+	color-scheme: dark;
+
+	--site-bg: #0e1712;
+	--site-bg-elevated: #121e17;
+	--site-surface: #15211a;
+	--site-surface-2: #1d2d23;
+	--site-surface-3: #263b2e;
+	--site-text: #eaf3ec;
+	--site-text-muted: #9db4a4;
+	--site-border: #2b4034;
+	--site-border-strong: #557662;
+
+	--site-primary: #167a5b;
+	--site-primary-hover: #1b8f6a;
+	--site-primary-active: #12644b;
+	--site-primary-ink: #ffffff;
+	--site-primary-soft: #12352a;
+
+	--site-accent: #d7f36a;
+	--site-accent-ink: #172622;
+	--site-link: #6fd3b0;
+	--site-link-strong: #a7e8cf;
+	--site-highlight: #6fd3b0;
+	--site-focus: #d7f36a;
+
+	--site-success: #4cc38a;
+	--site-warning: #e8a33d;
+	--site-danger: #f08a80;
+	--site-info: #5eb1e8;
+
+	--site-code-bg: #09110d;
+	--site-code-surface: #0f1b14;
+	--site-code-border: #233a2e;
+	--site-code-text: #e6f0e9;
+	--site-code-muted: #8fa697;
+
+	--site-header-bg: rgba(14, 23, 18, 0.88);
+	--site-grid-line: rgba(234, 243, 236, 0.055);
+	--site-glow-primary: rgba(22, 122, 91, 0.34);
+	--site-glow-accent: rgba(215, 243, 106, 0.16);
+	--site-shadow: 0 24px 60px -24px rgba(0, 0, 0, 0.7);
+}

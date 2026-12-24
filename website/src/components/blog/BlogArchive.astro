@@ -1,0 +1,191 @@
+---
+import BlogLayout from '../../layouts/BlogLayout.astro';
+import BlogBreadcrumbs from './BlogBreadcrumbs.astro';
+import BlogCard from './BlogCard.astro';
+import BlogPagination from './BlogPagination.astro';
+import BlogSearch from './BlogSearch.astro';
+import Icon from '../Icon.astro';
+import {
+	BLOG_CATEGORIES,
+	BLOG_DESCRIPTION,
+	BLOG_NAME,
+	BLOG_PAGE_SIZE,
+	type BlogCategory,
+} from '../../data/blog';
+import {
+	getBlogPagePath,
+	getCategoryCounts,
+	getCategoryPagePath,
+	getCategoryPath,
+	type BlogPost,
+} from '../../lib/blog';
+import { blogSchema, breadcrumbSchema, collectionPageSchema } from '../../lib/seo';
+
+interface Props {
+	posts: BlogPost[];
+	allPosts: BlogPost[];
+	currentPage: number;
+	totalPages: number;
+	category?: BlogCategory;
+}
+
+const { posts, allPosts, currentPage, totalPages, category } = Astro.props;
+const counts = getCategoryCounts(allPosts);
+const isCategory = Boolean(category);
+const isFirstIndexPage = !category && currentPage === 1;
+const canonicalPath = category
+	? getCategoryPagePath(category.slug, currentPage)
+	: getBlogPagePath(currentPage);
+const pageSuffix = currentPage > 1 ? ` — Page ${currentPage}` : '';
+const heading = category ? category.label : 'The Loco Admin blog';
+const intro = category ? category.description : BLOG_DESCRIPTION;
+const documentTitle = category
+	? `${category.label} articles${pageSuffix} — ${BLOG_NAME}`
+	: `${BLOG_NAME}${pageSuffix} — notes on Loco.rs admin panels`;
+const metaDescription = category
+	? `${category.description} Browse ${category.label} articles from the ${BLOG_NAME}.`
+	: BLOG_DESCRIPTION;
+const eyebrow = category ? `${category.label} articles` : 'Field notes from the team';
+
+const breadcrumbs = [
+	{ label: 'Home', href: '/' },
+	{ label: 'Blog', href: '/blog/' },
+	...(category
+		? [{ label: category.label, href: getCategoryPath(category.slug) }]
+		: []),
+	...(currentPage > 1
+		? [{ label: `Page ${currentPage}`, href: canonicalPath }]
+		: []),
+];
+
+const schemas = [breadcrumbSchema(breadcrumbs, Astro.site)];
+if (isFirstIndexPage) {
+	schemas.push(blogSchema(allPosts, Astro.site));
+} else {
+	schemas.push(
+		collectionPageSchema(
+			posts,
+			{
+				name: category ? `${category.label} — ${BLOG_NAME}` : `${BLOG_NAME} — Page ${currentPage}`,
+				description: metaDescription,
+				url: canonicalPath,
+			},
+			Astro.site,
+		),
+	);
+}
+
+const totalInScope = category ? (counts[category.slug] ?? 0) : allPosts.length;
+const firstShown = posts.length > 0 ? (currentPage - 1) * BLOG_PAGE_SIZE + 1 : 0;
+const lastShown = posts.length > 0 ? firstShown + posts.length - 1 : 0;
+const chipBase =
+	'inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2';
+const chipActive = 'border-primary bg-primary text-primary-ink';
+const chipInactive = 'border-line bg-surface text-ink hover:border-line-strong hover:text-link';
+---
+
+<BlogLayout
+	title={documentTitle}
+	description={metaDescription}
+	canonicalPath={canonicalPath}
+	schemas={schemas}
+>
+	<main id="main-content">
+		<section class="relative overflow-hidden border-b border-line">
+			<div class="hero-backdrop pointer-events-none absolute inset-0" aria-hidden="true"></div>
+			<div class="site-frame relative px-5 pb-10 pt-8 sm:px-10 sm:pb-12 sm:pt-10">
+				<BlogBreadcrumbs items={breadcrumbs} />
+				<div class="mt-8 max-w-3xl">
+					<p
+						class="flex items-center gap-2 font-mono text-[10px] font-medium uppercase tracking-[0.2em] text-muted"
+					>
+						<span class="h-1.5 w-1.5 rounded-full bg-accent" aria-hidden="true"></span>
+						{eyebrow}
+					</p>
+					<h1
+						class="mt-4 text-balance text-[2.6rem] font-semibold leading-[1.04] tracking-[-0.04em] text-ink sm:text-5xl lg:text-[3.6rem]"
+					>
+						{heading}
+					</h1>
+					<p class="mt-4 max-w-2xl text-pretty text-base leading-7 text-muted sm:text-lg sm:leading-8">
+						{intro}
+					</p>
+				</div>
+			</div>
+		</section>
+
+		<div class="site-frame border-b border-line px-5 pb-20 sm:px-10">
+			<div class="border-b border-line py-7">
+				<BlogSearch allPosts={allPosts} actionPath={canonicalPath} category={category} />
+			</div>
+
+			<nav aria-label="Browse by category" class="flex flex-wrap items-center gap-2 py-5">
+				<a
+					href="/blog/"
+					aria-current={!isCategory ? 'page' : undefined}
+					aria-label={`All articles, ${allPosts.length} in total`}
+					class={`${chipBase} ${!isCategory ? chipActive : chipInactive}`}
+				>
+					All
+					<span class="font-mono text-[10px] opacity-70">{allPosts.length}</span>
+				</a>
+				{
+					BLOG_CATEGORIES.map((item) => {
+						const active = category?.slug === item.slug;
+						const count = counts[item.slug] ?? 0;
+						return (
+							<a
+								href={getCategoryPath(item.slug)}
+								aria-current={active ? 'page' : undefined}
+								aria-label={`${item.label}, ${count} articles`}
+								class={`${chipBase} ${active ? chipActive : chipInactive}`}
+							>
+								{item.label}
+								<span class="font-mono text-[10px] opacity-70">{count}</span>
+							</a>
+						);
+					})
+				}
+			</nav>
+
+			<div id="blog-listing">
+				<div class="flex flex-wrap items-end justify-between gap-3 border-t border-line pt-6">
+					<p class="font-mono text-[10px] uppercase tracking-[0.16em] text-muted">
+						Showing {firstShown}–{lastShown} of {totalInScope} articles
+					</p>
+					<p class="flex items-center gap-2 font-mono text-[10px] uppercase tracking-[0.16em] text-muted">
+						<Icon name="book-open" class="h-4 w-4 text-link" />
+						Notes, releases and field guides
+					</p>
+				</div>
+
+				{
+					posts.length === 0 ? (
+						<div class="mt-8 rounded-card border border-dashed border-line bg-surface-2 px-6 py-14 text-center">
+							<h2 class="text-xl font-semibold text-ink">No articles found</h2>
+							<p class="mx-auto mt-2 max-w-md text-sm leading-6 text-muted">
+								There are no articles in this view yet. Try another category or return to
+								the latest posts.
+							</p>
+							<a href="/blog/" class="btn btn-secondary mt-5">
+								All articles
+							</a>
+						</div>
+					) : (
+						<div class="mt-6 grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+							{posts.map((post) => (
+								<BlogCard post={post} />
+							))}
+						</div>
+					)
+				}
+
+				<BlogPagination
+					currentPage={currentPage}
+					totalPages={totalPages}
+					categorySlug={category?.slug}
+				/>
+			</div>
+		</div>
+	</main>
+</BlogLayout>

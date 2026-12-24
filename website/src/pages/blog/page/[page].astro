@@ -1,0 +1,27 @@
+---
+import BlogArchive from '../../../components/blog/BlogArchive.astro';
+import { getAllPosts, getPageSlice, getTotalPages } from '../../../lib/blog';
+
+export async function getStaticPaths() {
+	const allPosts = await getAllPosts();
+	const totalPages = getTotalPages(allPosts.length);
+
+	return Array.from({ length: Math.max(0, totalPages - 1) }, (_, index) => {
+		const page = index + 2;
+		return { params: { page: String(page) }, props: { page } };
+	});
+}
+
+const { page } = Astro.props as { page: number };
+const allPosts = await getAllPosts();
+const totalPages = getTotalPages(allPosts.length);
+const posts = getPageSlice(allPosts, page);
+if (page < 2 || page > totalPages) throw new Error(`Invalid blog page: ${page}`);
+---
+
+<BlogArchive
+	posts={posts}
+	allPosts={allPosts}
+	currentPage={page}
+	totalPages={totalPages}
+/>

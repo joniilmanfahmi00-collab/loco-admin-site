@@ -1,0 +1,147 @@
+---
+import logo from '../assets/brand/logo.webp';
+import Icon from './Icon.astro';
+
+type HeaderLink = { label: string; href: string; external?: boolean };
+
+const links: HeaderLink[] = [
+	{ label: 'Guide', href: '/getting-started/introduction/' },
+	{ label: 'Resources', href: '/guides/resources/' },
+	{ label: 'Reference', href: '/reference/configuration/' },
+	{ label: 'Blog', href: '/blog/' },
+	{
+		label: 'Changelog',
+		href: 'https://github.com/loco-admin/loco-admin/blob/main/CHANGELOG.md',
+		external: true,
+	},
+];
+---
+
+<header class="sticky top-0 z-50 border-b border-line bg-[var(--site-header-bg)] backdrop-blur-md">
+	<div class="site-frame flex h-16 items-center justify-between gap-3 px-4 sm:px-6">
+		<a
+			href="/"
+			class="group flex shrink-0 items-center gap-2.5 rounded-control"
+			aria-label="Loco Admin home"
+		>
+			<img
+				src={logo.src}
+				width="32"
+				height="32"
+				alt=""
+				class="h-8 w-8 rounded-[9px] shadow-sm ring-1 ring-black/5 transition-transform duration-200 group-hover:-translate-y-0.5 motion-reduce:transition-none dark:ring-white/10"
+			/>
+			<span class="text-[17px] font-semibold tracking-[-0.02em] text-ink">Loco Admin</span>
+		</a>
+
+		<nav aria-label="Main" class="hidden items-center gap-0.5 lg:flex">
+			{
+				links.map((link) => (
+					<a
+						href={link.href}
+						class="rounded-control px-3 py-2 text-sm font-medium text-muted transition-colors hover:bg-surface-2 hover:text-ink"
+						{...(link.external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
+					>
+						{link.label}
+					</a>
+				))
+			}
+		</nav>
+
+		<div class="flex items-center gap-1.5">
+			<button
+				type="button"
+				data-theme-toggle
+				aria-label="Switch color theme"
+				class="inline-flex h-9 w-9 items-center justify-center rounded-control text-muted transition-colors hover:bg-surface-2 hover:text-ink"
+			>
+				<Icon name="sun" class="hidden h-[18px] w-[18px] dark:block" />
+				<Icon name="moon" class="h-[18px] w-[18px] dark:hidden" />
+			</button>
+			<a
+				href="https://github.com/loco-admin/loco-admin"
+				target="_blank"
+				rel="noopener noreferrer"
+				aria-label="Loco Admin on GitHub"
+				class="hidden h-9 w-9 items-center justify-center rounded-control text-muted transition-colors hover:bg-surface-2 hover:text-ink sm:inline-flex"
+			>
+				<Icon name="github" class="h-[18px] w-[18px]" />
+			</a>
+			<a href="/getting-started/quickstart/" class="btn btn-primary btn-sm ml-1 hidden sm:inline-flex">
+				Get started
+			</a>
+			<button
+				type="button"
+				data-menu-toggle
+				aria-expanded="false"
+				aria-controls="mobile-nav"
+				aria-label="Open navigation"
+				class="inline-flex h-9 w-9 items-center justify-center rounded-control text-muted transition-colors hover:bg-surface-2 hover:text-ink lg:hidden"
+			>
+				<Icon name="menu" class="menu-open h-5 w-5" />
+				<Icon name="close" class="menu-close hidden h-5 w-5" />
+			</button>
+		</div>
+	</div>
+
+	<div id="mobile-nav" class="hidden border-t border-line bg-bg lg:hidden">
+		<nav aria-label="Mobile" class="site-frame px-4 py-3 sm:px-6">
+			<ul class="flex flex-col">
+				{
+					links.map((link) => (
+						<li class="border-b border-line/70 last:border-b-0">
+							<a
+								href={link.href}
+								class="flex items-center justify-between py-3 text-[15px] font-medium text-ink"
+								{...(link.external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
+							>
+								{link.label}
+								<Icon name="arrow-up-right" class="h-4 w-4 text-muted" />
+							</a>
+						</li>
+					))
+				}
+			</ul>
+			<a href="/getting-started/quickstart/" class="btn btn-primary mt-4 w-full">
+				Get started
+				<Icon name="arrow-right" class="h-4 w-4" />
+			</a>
+		</nav>
+	</div>
+</header>
+
+<script is:inline>
+	(function () {
+		var toggle = document.querySelector('[data-menu-toggle]');
+		var nav = document.getElementById('mobile-nav');
+		if (!toggle || !nav) return;
+
+		var openIcon = toggle.querySelector('.menu-open');
+		var closeIcon = toggle.querySelector('.menu-close');
+
+		function setOpen(isOpen) {
+			nav.classList.toggle('hidden', !isOpen);
+			toggle.setAttribute('aria-expanded', String(isOpen));
+			toggle.setAttribute('aria-label', isOpen ? 'Close navigation' : 'Open navigation');
+			if (openIcon) openIcon.classList.toggle('hidden', isOpen);
+			if (closeIcon) closeIcon.classList.toggle('hidden', !isOpen);
+		}
+
+		toggle.addEventListener('click', function () {
+			setOpen(nav.classList.contains('hidden'));
+		});
+
+		nav.querySelectorAll('a').forEach(function (link) {
+			link.addEventListener('click', function () {
+				setOpen(false);
+			});
+		});
+
+		document.addEventListener('keydown', function (event) {
+			if (event.key === 'Escape' && !nav.classList.contains('hidden')) {
+				setOpen(false);
+				toggle.focus();
+			}
+		});
+	})();
+</script>

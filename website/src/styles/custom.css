@@ -1,0 +1,124 @@
+/* Starlight documentation theme.
+   Palette values come from tokens.css (shared with the landing page). */
+
+@import './tokens.css';
+
+/* ---- Dark palette (Starlight root defaults, matching the dashboard dark tokens) */
+
+:root,
+::backdrop {
+	--sl-font: var(--site-font-sans);
+	--sl-color-white: var(--site-text);
+	--sl-color-gray-1: #dce9e0;
+	--sl-color-gray-2: #c9d9cf;
+	--sl-color-gray-3: var(--site-text-muted);
+	--sl-color-gray-4: var(--site-border-strong);
+	--sl-color-gray-5: var(--site-border);
+	--sl-color-gray-6: var(--site-surface-2);
+	--sl-color-gray-7: var(--site-surface);
+	--sl-color-black: var(--site-bg);
+
+	--sl-color-accent-low: var(--site-primary-soft);
+	--sl-color-accent: var(--site-link);
+	--sl-color-accent-high: var(--site-link-strong);
+
+	--sl-color-text: var(--sl-color-gray-2);
+	--sl-color-text-accent: var(--site-link-strong);
+	--sl-color-text-invert: #0b2119;
+	--sl-color-bg: var(--site-bg);
+	--sl-color-bg-nav: #13211a;
+	--sl-color-bg-sidebar: #101c16;
+	--sl-color-bg-inline-code: #1c2e24;
+	--sl-color-bg-accent: var(--site-link-strong);
+	--sl-color-hairline-light: #2a3f33;
+	--sl-color-hairline: var(--site-border);
+	--sl-color-hairline-shade: #0a130f;
+	--sl-color-backdrop-overlay: hsla(150, 25%, 7%, 0.72);
+}
+
+/* ---- Light palette (dashboard light tokens) ---------------------------- */
+
+:root[data-theme='light'],
+[data-theme='light'] ::backdrop {
+	--sl-color-white: var(--site-text);
+	--sl-color-gray-1: #1e2e27;
+	--sl-color-gray-2: #2b3b33;
+	--sl-color-gray-3: var(--site-text-muted);
+	--sl-color-gray-4: var(--site-border-strong);
+	--sl-color-gray-5: #c9d5cb;
+	--sl-color-gray-6: var(--site-border);
+	--sl-color-gray-7: var(--site-bg);
+	--sl-color-black: #ffffff;
+
+	--sl-color-accent-low: var(--site-primary-soft);
+	--sl-color-accent: var(--site-primary);
+	--sl-color-accent-high: var(--site-link-strong);
+
+	--sl-color-text: var(--sl-color-gray-2);
+	--sl-color-text-accent: var(--sl-color-accent);
+	--sl-color-text-invert: #ffffff;
+	--sl-color-bg: #ffffff;
+	--sl-color-bg-nav: var(--site-bg);
+	--sl-color-bg-sidebar: var(--site-bg);
+	--sl-color-bg-inline-code: #e7efe9;
+	--sl-color-bg-accent: var(--site-primary);
+	--sl-color-hairline-light: #d5e0d7;
+	--sl-color-hairline: var(--site-border);
+	--sl-color-hairline-shade: #c9d5cb;
+	--sl-color-backdrop-overlay: hsla(150, 12%, 20%, 0.55);
+}
+
+/* ---- Typography and details -------------------------------------------- */
+
+body {
+	-webkit-font-smoothing: antialiased;
+	text-rendering: optimizeLegibility;
+}
+
+:where(h1, h2, h3, h4) {
+	letter-spacing: -0.015em;
+}
+
+.site-title {
+	font-weight: 600;
+	letter-spacing: -0.01em;
+}
+
+/* Make prose links identifiable beyond color alone. */
+.sl-markdown-content a:not(.sl-link-card):not(.sl-link-button) {
+	text-underline-offset: 0.18em;
+	text-decoration-thickness: 0.08em;
+}
+
+.sl-markdown-content :not(pre) > code {
+	border-radius: 6px;
+	padding: 0.12em 0.36em;
+}
+
+/* Keep large inline anchors and wide code samples from breaking narrow layouts. */
+.sl-markdown-content {
+	overflow-wrap: anywhere;
+}
+
+.sl-markdown-content pre {
+	overflow-wrap: normal;
+}
+
+/* Tables scroll horizontally inside their own overflow container.
+   Do not break words in cells (e.g. "Relations" into "Rel/atio/n") to
+   make the table fit the reading column. */
+.sl-markdown-content :is(th, td) {
+	overflow-wrap: normal;
+	word-break: normal;
+}
+
+.sl-markdown-content .sl-link-card,
+.sl-markdown-content .card {
+	border-radius: var(--site-radius);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+	.sl-link-card {
+		transition: border-color 160ms cubic-bezier(0.2, 0.8, 0.2, 1);
+	}
+}
