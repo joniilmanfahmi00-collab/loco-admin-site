@@ -6,7 +6,7 @@ The landing page, documentation and blog for [Loco Admin](../../README.md), buil
 
 - Node.js **22.23.4** or newer (the engine requirement of the pinned Astro 7 release).
 - pnpm, matching `pnpm-lock.yaml`.
-- `SITE_URL` in the build environment for absolute canonical, Open Graph, JSON-LD and sitemap URLs, e.g. `SITE_URL=https://example.org pnpm build`. Without it the build succeeds with site-relative URLs and the sitemap is skipped.
+- `SITE_URL` (optional) overrides the production origin used for absolute canonical, Open Graph, JSON-LD and sitemap URLs, e.g. `SITE_URL=https://staging.example.org pnpm build`. It defaults to `https://locoadmin.rustedlabs.biz.id`.
 
 ## Commands
 
@@ -99,8 +99,8 @@ Set these project values in Cloudflare Workers Builds:
 | Root directory | `website` |
 | Build command | `pnpm run build` (or keep `pnpm exec astro build`) |
 | Deploy command | `npx wrangler deploy` |
-| Build environment variable | `SITE_URL=https://your-production-domain` |
+| Build environment variable | Optional `SITE_URL` override; defaults to `https://locoadmin.rustedlabs.biz.id` |
 
 Wrangler is pinned in `devDependencies` so the deploy does not rely on an unpinned `npx` download. Do not remove the `packages` field from `pnpm-workspace.yaml`: Wrangler's automatic setup can create an approvals-only file, which pnpm 9.10 rejects with `packages field missing or empty`. Keeping the valid workspace file and `wrangler.jsonc` prevents that auto-setup path. `assets.not_found_handling: "404-page"` maps missing URLs to Astro's generated `404.html`.
 
-`SITE_URL` is optional for the build but recommended for production: it makes canonical, Open Graph, JSON-LD and sitemap URLs absolute and enables `@astrojs/sitemap`. Local dry run: `pnpm exec wrangler deploy --dry-run` (requires a prior `pnpm build`).
+`wrangler.jsonc` also carries `vars.SITE_URL`. Wrangler runtime `vars` are not visible to `astro build`, so `astro.config.mjs` uses the same origin as its build-time fallback. Set the dashboard build variable only when you want another origin. Local dry run: `pnpm exec wrangler deploy --dry-run` (requires a prior `pnpm build`).

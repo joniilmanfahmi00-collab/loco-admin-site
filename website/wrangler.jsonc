@@ -2,6 +2,9 @@
 	"$schema": "./node_modules/wrangler/config-schema.json",
 	"name": "loco-admin-site",
 	"compatibility_date": "2026-12-25",
+	"vars": {
+		"SITE_URL": "https://locoadmin.rustedlabs.biz.id"
+	},
 	"assets": {
 		"directory": "./dist",
 		"not_found_handling": "404-page"

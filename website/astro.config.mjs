@@ -3,9 +3,10 @@ import { defineConfig } from 'astro/config';
 import starlight from '@astrojs/starlight';
 import tailwindcss from '@tailwindcss/vite';
 
-// Set SITE_URL in the build environment to emit absolute canonical, Open Graph,
-// JSON-LD and sitemap URLs. Local builds fall back to site-relative URLs.
-const site = process.env.SITE_URL;
+// SITE_URL overrides the production origin used for absolute canonical,
+// Open Graph, JSON-LD and sitemap URLs. The default matches the Worker domain;
+// Wrangler's runtime vars are not available during the Astro build.
+const site = process.env.SITE_URL ?? 'https://locoadmin.rustedlabs.biz.id';
 
 // Astro 7 builds through Vite 8 (Rolldown). Tailwind CSS is compiled as a
 // Vite plugin for both the landing page and the Starlight docs theme.
